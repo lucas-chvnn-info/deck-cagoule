@@ -7,7 +7,7 @@ globalThis.document = bidon(); globalThis.addEventListener = () => {};
 const { readFile } = await import('node:fs/promises');
 for (const f of ['rangs', 'operateurs']) (0, eval)(`${await readFile(new URL(`../ui/r6/${f}.js`, import.meta.url), 'utf8')};Object.assign(globalThis, ${f === 'rangs' ? '{ logoRang, logoPlace, texteLegende }' : '{ icone }'})`);
 const { attente, lignes, lireAncre } = await import('../ui/tel/connexion.js');
-const { visibles } = await import('../ui/tel/visibles.js');
+const { ping, visibles } = await import('../ui/tel/visibles.js');
 const { cumul, ficheHtml, joueurs, kdMoyen, partie, trackerHtml } = await import('../ui/tel/tracker.js');
 const { accueilHtml, courbeHtml, ligne, noter, tempsJeu } = await import('../ui/tel/accueil.js');
 
@@ -79,4 +79,11 @@ test('courbe : 10 minutes, coupée quand rien n’est arrivé', () => {
   noter({ cpu: 40, cpu_temp: 71, ram: 5 }, 3000);
   const h = courbeHtml('cpu', 3000);
   assert.ok(h.includes('max 71') && h.includes('40 %') && !courbeHtml('ram', 3000).includes('°C') && courbeHtml('x') === '');
+});
+
+test('ping : chiffre, alerte, silence', () => {
+  assert.deepEqual(ping({ ms: 14, pertes: 0 }), { texte: '14 ms', mauvais: false });
+  assert.equal(ping({ ms: 95, pertes: 2 }).mauvais, true);
+  assert.equal(ping({ ms: 14, pertes: 12 }).texte, '12 % perdus');
+  assert.equal(ping({ ms: null, pertes: 0 }) ?? ping(undefined), null);
 });

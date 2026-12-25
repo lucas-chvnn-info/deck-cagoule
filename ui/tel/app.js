@@ -6,6 +6,7 @@ import { esc, ficheHtml, joueurs, trackerHtml } from './tracker.js';
 import { deckHtml, gereDeck, majDeck, rapidesHtml } from './deck.js';
 import { sonHtml, gereSon, majSon } from './son.js';
 import { gereMusique, majTemps, musiqueHtml } from './musique.js';
+import { ping } from './visibles.js';
 import { accueilHtml, courbeHtml, noter } from './accueil.js';
 
 const $ = (q, d = document) => d.querySelector(q);
@@ -86,6 +87,9 @@ function onglets() {
 function titre() {
   const relie = !document.body.classList.contains('coupe'), jeu = etat.jeu?.nom || etat.r6?.jeu?.nom;
   $('#titre').innerHTML = `<i class="voyant"></i><b>${!relie ? 'Liaison perdue…' : esc(jeu || etat.pc?.nom || 'Deck Cagoule')}</b>`;
+  const p = relie && ping(etat.reseau);
+  $('#ping').textContent = p ? p.texte : '';
+  $('#ping').classList.toggle('mauvais', !!p?.mauvais);
 }
 
 let enJeu = null, nouvellePartie = '';

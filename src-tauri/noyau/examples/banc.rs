@@ -27,6 +27,7 @@ fn main() {
     etat.poser("pc", json!({ "nom": "PC d'essai", "version": "1.0.0" }));
     etat.poser("jeu", Value::Null);
     etat.poser("materiel", json!({ "cpu": 34, "cpu_temp": 61, "gpu": 88, "gpu_temp": 67, "ram": 58, "ram_octets": 19864223744u64 }));
+    etat.poser("reseau", json!({ "ms": 14, "pertes": 0 }));
     etat.poser("son", json!({ "volume": 62, "muet": false, "micro": { "muet": false }, "sortie": "a", "sorties": [{ "id": "a", "nom": "Casque" }, { "id": "b", "nom": "Enceintes" }],
         "applis": [{ "id": "rainbowsix.exe", "nom": "Rainbow Six Siege", "genre": "jeu", "volume": 80, "muet": false }, { "id": "discord.exe", "nom": "Discord", "genre": "discord", "volume": 65, "muet": false }, { "id": "spotify.exe", "nom": "Spotify", "genre": "musique", "volume": 30, "muet": false }, { "id": "chrome.exe", "nom": "Google Chrome", "genre": "navigateur", "volume": 100, "muet": true }] }));
     etat.poser("musique", json!({ "titre": "Morceau d'essai", "artiste": "Artiste inventé", "lecture": true, "position": 73.5, "depuis": noyau::appareils::maintenant() * 1000, "duree": 214, "deplacer": true, "appli": "Spotify" }));

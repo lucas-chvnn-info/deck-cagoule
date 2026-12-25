@@ -28,3 +28,12 @@ test('chaque icône écrite dans les pages existe', async () => {
     for (const [, n] of (await readFile(new URL(`../ui/${f}`, import.meta.url), 'utf8')).matchAll(/#i-(\w+)/g)) assert.ok(NOMS.includes(n), n);
   }
 });
+
+test('même version partout, et rien qui vienne d’une autre app', async () => {
+  const lire = (f) => readFile(new URL(`../${f}`, import.meta.url), 'utf8'), v = JSON.parse(await lire('package.json')).version;
+  const conf = await lire('src-tauri/tauri.conf.json'), c = JSON.parse(conf);
+  assert.equal(c.version, v);
+  assert.equal(/^version = "(.+)"/m.exec(await lire('src-tauri/Cargo.toml'))[1], v);
+  assert.equal(c.identifier, 'ch.lucas-chvnn.deck-cagoule');
+  assert.ok(!/r6-cagoule|fps-cagoule|R6 Cagoule/.test(conf) && c.plugins.updater.endpoints.every((e) => e.includes('/deck-cagoule/')));
+});

@@ -13,6 +13,7 @@ mod lumieres;
 mod maj;
 mod materiel;
 mod musique;
+mod ping;
 mod secours;
 mod son;
 
@@ -116,6 +117,19 @@ fn suivre(a: Arc<Appli>) {
             }
             let v: serde_json::Map<String, Value> = l.into_iter().filter_map(|(id, e)| Some((id, json!({ "allumee": lumieres::allumee(&base, &e)? })))).collect();
             b.etat.poser("lumieres", Value::Object(v));
+        }
+    });
+    let b = a.clone();
+    let _ = std::thread::Builder::new().name("ping".into()).spawn(move || {
+        let mut p = ping::Ping::default();
+        loop {
+            if b.etat.telephones() == 0 {
+                p = Default::default();
+                std::thread::sleep(Duration::from_millis(600));
+                continue;
+            }
+            b.etat.poser("reseau", p.mesurer());
+            std::thread::sleep(Duration::from_secs(2));
         }
     });
     let _ = std::thread::Builder::new().name("mesures".into()).spawn(move || {

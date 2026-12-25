@@ -10,6 +10,7 @@ Ton téléphone devient un deuxième écran de jeu : le tracker de Rainbow Six e
 
 - **Jeu** : les 10 joueurs de ta partie de Rainbow Six (rang, KD, victoires, groupes, saisons, agents préférés), avec [R6 Cagoule](https://github.com/lucas-chvnn-info/r6-cagoule/releases/latest) 1.89.0 ou plus récent ouvert sur le PC. Hors partie : l'heure et l'état du PC.
 - **Deck** : clip, micro, Discord muet, casque ou enceintes, lumières Home Assistant, programmes, sites, compte à rebours, verrouillage, veille. Tu les ranges sur le PC.
+- **Ping** et état du PC : processeur, carte graphique, températures (avec HWiNFO ou Core Temp pour le processeur), et leur courbe sur 10 minutes.
 - **Son** : une barre de volume par application.
 - **Musique** : pochette, titre et commandes, avec tout ce que Windows sait piloter (Spotify, YouTube…).
 
@@ -23,13 +24,13 @@ Les mises à jour s'installent ensuite toutes seules.
 
 ## Sécurité
 
-- Rien ne passe par Internet : le téléphone parle directement au PC, sur le réseau de la maison. L'app refuse toute adresse extérieure. N'ouvre pas son port sur ta box.
+- Aucun serveur entre les deux : le téléphone parle directement au PC, sur le réseau de la maison. L'app refuse toute adresse extérieure. N'ouvre pas son port sur ta box.
 - Un téléphone s'associe avec un code valable 5 minutes, 5 essais, une seule fois. Il reçoit alors sa propre clé, que tu peux retirer depuis le PC.
 - Le téléphone ne peut demander que des actions d'une liste fixe. Les programmes et les adresses de tes boutons restent sur le PC.
 - Aucune touche n'est envoyée au jeu, aucun pilote n'est installé.
 - La liaison est en HTTP simple, donc pas chiffrée : quelqu'un déjà connecté à ton Wi-Fi et bien équipé pourrait la lire. À utiliser chez toi, pas sur un Wi-Fi public.
 
-Internet ne sert qu'aux mises à jour (GitHub). Aucune télémétrie.
+Internet ne sert qu'aux mises à jour (GitHub) et à mesurer le ping (demandes d'écho vers 1.1.1.1, seulement quand un téléphone regarde). Aucune télémétrie.
 
 ## Développement
 
