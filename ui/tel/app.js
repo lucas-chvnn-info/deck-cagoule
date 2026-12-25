@@ -6,7 +6,7 @@ import { esc, ficheHtml, joueurs, trackerHtml } from './tracker.js';
 import { deckHtml, gereDeck, majDeck, rapidesHtml } from './deck.js';
 import { sonHtml, gereSon, majSon } from './son.js';
 import { gereMusique, majTemps, musiqueHtml } from './musique.js';
-import { ping } from './visibles.js';
+import { clipNeuf, ping } from './visibles.js';
 import { accueilHtml, courbeHtml, noter } from './accueil.js';
 
 const $ = (q, d = document) => d.querySelector(q);
@@ -92,10 +92,15 @@ function titre() {
   $('#ping').classList.toggle('mauvais', !!p?.mauvais);
 }
 
-let enJeu = null, nouvellePartie = '';
+let enJeu = null, nouvellePartie = '', dernierClip;
 function recu(cles) {
   document.body.classList.remove('attente');
   if (cles.includes('materiel')) noter(etat.materiel);
+  if (cles.includes('r6') && etat.r6) {
+    const c = clipNeuf(dernierClip, etat.r6);
+    if (c) { toast(c); vibrer(); }
+    dernierClip = etat.r6.clips?.dernier?.id ?? null;
+  }
   const jeu = etat.jeu?.nom || etat.r6?.jeu?.nom || null, r6 = !!(etat.jeu?.r6 || etat.r6?.jeu?.r6), lui = etat.tableau?.manches?.at?.(-1)?.partie || etat.tableau?.lobby?.partie || '';
   // La page suit le jeu : le tracker dès que R6 a une partie, le deck quand le jeu se ferme. Jamais deux fois pour la même partie.
   if (reglages.auto) {

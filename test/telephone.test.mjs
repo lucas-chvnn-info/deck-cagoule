@@ -7,7 +7,7 @@ globalThis.document = bidon(); globalThis.addEventListener = () => {};
 const { readFile } = await import('node:fs/promises');
 for (const f of ['rangs', 'operateurs']) (0, eval)(`${await readFile(new URL(`../ui/r6/${f}.js`, import.meta.url), 'utf8')};Object.assign(globalThis, ${f === 'rangs' ? '{ logoRang, logoPlace, texteLegende }' : '{ icone }'})`);
 const { attente, lignes, lireAncre } = await import('../ui/tel/connexion.js');
-const { ping, visibles } = await import('../ui/tel/visibles.js');
+const { clipNeuf, ping, visibles } = await import('../ui/tel/visibles.js');
 const { cumul, ficheHtml, joueurs, kdMoyen, partie, trackerHtml } = await import('../ui/tel/tracker.js');
 const { accueilHtml, courbeHtml, ligne, noter, tempsJeu } = await import('../ui/tel/accueil.js');
 
@@ -86,4 +86,13 @@ test('ping : chiffre, alerte, silence', () => {
   assert.equal(ping({ ms: 95, pertes: 2 }).mauvais, true);
   assert.equal(ping({ ms: 14, pertes: 12 }).texte, '12 % perdus');
   assert.equal(ping({ ms: null, pertes: 0 }) ?? ping(undefined), null);
+});
+
+test('clip gardé tout seul : annoncé une fois, jamais au premier état', () => {
+  const r6 = (id, titre) => ({ clips: { dernier: id && { id, titre } } });
+  assert.equal(clipNeuf(undefined, r6('a', 'Triple kill')), null);
+  assert.equal(clipNeuf('a', r6('a', 'Triple kill')), null);
+  assert.equal(clipNeuf('a', r6('b', 'Triple kill')), 'Clip gardé : Triple kill');
+  assert.equal(clipNeuf(null, r6('b')), 'Clip gardé');
+  assert.equal(clipNeuf(null, { clips: {} }) ?? clipNeuf(null, null), null);
 });
