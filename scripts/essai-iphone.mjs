@@ -89,6 +89,16 @@ try {
   await toucher('[data-page="deck"]');
   pont.partie(0);
   await jusqua('tracker', "return document.querySelectorAll('.joueur').length === 10 || (document.querySelector('[data-page=jeu]').click(), false)");
+  // Début de partie : la ligne « À bannir » s'ajoute, tout doit tenir quand même
+  await jusqua('tes bans proposés', "return !!document.querySelector('[data-bans]')");
+  await pause(1500);
+  photo('07-debut');
+  verifier('début de partie : boutons rapides entiers', await js("return document.querySelector('.rapides').getBoundingClientRect().bottom <= document.querySelector('#page').getBoundingClientRect().bottom + 1"));
+  await toucher('[data-bans]');
+  await pause(800);
+  photo('08-bans');
+  verifier('tes bans : maps et agents', await js("return document.querySelectorAll('.b-maps > div').length === 2 && document.querySelectorAll('.b-agents > div').length === 4"));
+  await toucher('.fermer');
   pont.partie(5);
   await pause(3000);
   photo('06-tracker');
