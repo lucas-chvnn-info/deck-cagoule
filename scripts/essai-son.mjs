@@ -24,7 +24,12 @@ m.setActionHandler('play', () => a.play()); m.setActionHandler('pause', () => a.
 m.setActionHandler('seekto', (x) => { a.currentTime = x.seekTime; });
 a.play().then(() => fetch('/joue'), (e) => fetch('/rate?' + e));</script>`;
 const s = createServer((q, r) => {
-  if (q.url === '/son.wav') { r.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': son.length }); return r.end(son); }
+  if (q.url === '/son.wav') {
+    // Par morceaux : sans ça, le navigateur ne peut pas avancer dans le fichier
+    const [, d = 0, f] = /bytes=(\d+)-(\d*)/.exec(q.headers.range || '') || [], fin = Math.min(Number(f) || son.length - 1, son.length - 1), m = son.subarray(Number(d), fin + 1);
+    r.writeHead(q.headers.range ? 206 : 200, { 'Content-Type': 'audio/wav', 'Accept-Ranges': 'bytes', 'Content-Length': m.length, ...(q.headers.range && { 'Content-Range': `bytes ${d}-${fin}/${son.length}` }) });
+    return r.end(m);
+  }
   if (q.url === '/joue') joue(true);
   if (q.url.startsWith('/rate')) { console.error(q.url); joue(false); }
   r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
