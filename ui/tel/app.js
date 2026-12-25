@@ -74,6 +74,15 @@ function dessiner() {
 }
 let dernier = '';
 
+// Redessiner sous le doigt remplacerait le bouton touché, et le toucher serait perdu : le dessin attend qu'il soit levé.
+// Au plus 800 ms : un doigt qui reste posé ne fige pas la page.
+let doigt = 0, reporte = false;
+const libre = () => { clearTimeout(doigt); doigt = 0; if (reporte) { reporte = false; dessiner(); } };
+function dessinerPlusTard() { if (doigt) reporte = true; else dessiner(); }
+document.addEventListener('pointerdown', () => { clearTimeout(doigt); doigt = setTimeout(libre, 800); }, true);
+// Le clic arrive juste après le relâchement : lui d'abord, le dessin ensuite
+for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, () => { if (doigt) { clearTimeout(doigt); doigt = setTimeout(libre, 60); } }, true);
+
 function changer(nom, garde = true) {
   if (nom === page) return;
   page = nom;
@@ -141,7 +150,7 @@ function recu(cles) {
   enJeu = jeu;
   titre();
   const p = PAGES[page];
-  if (cles.some((c) => p.sections.includes(c))) dessiner(); else p.maj?.();
+  if (cles.some((c) => p.sections.includes(c))) dessinerPlusTard(); else p.maj?.();
   try { astuce(); } catch { /* sans mémoire, pas d'astuce */ }
   if (feuille === 'joueur' && cles.includes('tableau')) montrerJoueur(choisi);
   if (feuille === 'session' && cles.includes('soiree')) montrerSession();
