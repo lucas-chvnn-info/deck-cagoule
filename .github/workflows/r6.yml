@@ -22,7 +22,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           function Installer($depot, $nom, $exe) {
-            gh release download -R $depot -p '*setup.exe' -D $exe
+            # Une version tout juste créée n'a pas encore son installateur : quelques essais
+            foreach ($i in 1..8) { gh release download -R $depot -p '*setup.exe' -D $exe; if (Test-Path "$exe\*.exe") { break }; Start-Sleep 15 }
             Start-Process (Get-Item "$exe\*.exe").FullName -ArgumentList '/S' -Wait
             $c = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$nom"
             Write-Host "$nom $($c.DisplayVersion)"
