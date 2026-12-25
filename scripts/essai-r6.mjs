@@ -66,6 +66,8 @@ try {
   verifier('le jeu vu par R6 Cagoule arrive sur le téléphone', !!mesures.jeu_r6_cagoule?.nom);
   await pause(3000);
   mesures.clips_en_jeu = etat.r6?.clips;
+  // R6 Cagoule tout neuf : son tracker est éteint, le téléphone doit le dire
+  verifier('tracker éteint : dit sur le téléphone', etat.tableau?.ubisoft_connecte === false && await t.evaluate(() => /Active le tracker dans R6 Cagoule/.test(document.body.textContent)));
   await t.screenshot({ path: `${sortie}/2-en-jeu.png` });
 
   lances[1].kill();

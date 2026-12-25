@@ -170,3 +170,10 @@ test('alerte de chauffe : une minute entière, puis silence un quart d’heure',
   assert.equal(chauffe(l(() => 95), T), null, 'déjà dit');
   assert.equal(chauffe([{ t: T, m: {} }], T + 1e6), null);
 });
+
+test('accueil en jeu : dit quand le tracker de R6 Cagoule est éteint', () => {
+  const e = (tableau) => ({ jeu: { nom: 'Rainbow Six Siege', r6: true, depuis_s: 5 }, r6: { version: '1' }, tableau });
+  assert.match(accueilHtml(e({ ubisoft_connecte: false })), /Active le tracker/);
+  assert.match(accueilHtml(e({ ubisoft_connecte: true })), /arrive au début/);
+  assert.match(accueilHtml(e(null)), /arrive au début/);
+});
