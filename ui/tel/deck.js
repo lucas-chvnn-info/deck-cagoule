@@ -1,6 +1,7 @@
 // Page des boutons. Leur liste vient du PC ; le téléphone ne connaît que leur numéro, leur nom et leur genre.
 import { icone } from './icones.js';
 import { esc } from './tracker.js';
+import { visibles } from './visibles.js';
 import { agir, toast, vibrer } from './app.js';
 
 /** État montré par un bouton : { actif, rouge, icone, sous } */
@@ -25,14 +26,14 @@ const chronos = {};
 const tuile = (b) => `<button class="tuile" data-bouton="${esc(b.id)}"><span class="t-icone"></span><b>${esc(b.nom)}</b><small></small></button>`;
 
 export function deckHtml(e) {
-  const l = e.boutons;
+  const l = visibles(e);
   if (!l) return '<div class="vide"><i class="points">···</i></div>';
-  if (!l.length) return '<div class="vide"><b>Aucun bouton</b><p>Choisis-les sur le PC, dans Deck Cagoule.</p></div>';
+  if (!l.length) return `<div class="vide"><b>Aucun bouton</b><p>${e.boutons.length ? 'Les tiens attendent un autre moment.' : 'Choisis-les sur le PC, dans Deck Cagoule.'}</p></div>`;
   return `<div class="deck">${l.map(tuile).join('')}</div>`;
 }
 
 /** Sous le tracker : les 4 premiers boutons, pour ne pas changer de page en pleine partie */
-export const rapidesHtml = (e) => (e.boutons?.length ? `<div class="rapides">${e.boutons.slice(0, 4).map(tuile).join('')}</div>` : '');
+export const rapidesHtml = (e) => (visibles(e)?.length ? `<div class="rapides">${visibles(e).slice(0, 4).map(tuile).join('')}</div>` : '');
 
 /** Met à jour les tuiles sans les refaire : un appui en cours n'est jamais perdu */
 export function majDeck(zone, e) {

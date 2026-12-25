@@ -17,6 +17,8 @@ pub struct Bouton {
     /// Programme à lancer, adresse d'un site, lumière, application à couper : reste sur le PC (sauf l'application)
     pub cible: String,
     pub secondes: u32,
+    /// Montré : toujours (vide), seulement « jeu » ou seulement « hors » jeu
+    pub quand: String,
 }
 
 pub const GENRES: [&str; 14] = ["clip", "micro", "son", "sortie", "appli_muette", "pause", "suivant", "precedent", "chrono", "lancer", "site", "lumiere", "verrouiller", "veille"];
@@ -24,7 +26,7 @@ pub const GENRES: [&str; 14] = ["clip", "micro", "son", "sortie", "appli_muette"
 impl Bouton {
     /// Ce que le téléphone a le droit d'en savoir
     pub fn public(&self) -> Value {
-        json!({ "id": self.id, "genre": self.genre, "nom": self.nom, "icone": self.icone, "secondes": self.secondes, "cible": if self.genre == "appli_muette" { self.cible.as_str() } else { "" } })
+        json!({ "id": self.id, "genre": self.genre, "nom": self.nom, "icone": self.icone, "secondes": self.secondes, "quand": self.quand, "cible": if self.genre == "appli_muette" { self.cible.as_str() } else { "" } })
     }
 
     pub fn valable(&self) -> bool {
@@ -33,7 +35,7 @@ impl Bouton {
             "lancer" | "lumiere" | "appli_muette" => !self.cible.is_empty(),
             _ => true,
         };
-        GENRES.contains(&self.genre.as_str()) && cible && !self.id.is_empty() && !self.nom.trim().is_empty() && self.nom.chars().count() <= 24 && self.cible.len() <= 600
+        GENRES.contains(&self.genre.as_str()) && ["", "jeu", "hors"].contains(&self.quand.as_str()) && cible && !self.id.is_empty() && !self.nom.trim().is_empty() && self.nom.chars().count() <= 24 && self.cible.len() <= 600
     }
 }
 
@@ -51,7 +53,7 @@ fn boutons_de_depart() -> Vec<Bouton> {
     ]
     .into_iter()
     .enumerate()
-    .map(|(i, (genre, nom, icone, cible))| Bouton { id: format!("b{}", i + 1), genre: genre.into(), nom: nom.into(), icone: icone.into(), cible: cible.into(), secondes: 45 })
+    .map(|(i, (genre, nom, icone, cible))| Bouton { id: format!("b{}", i + 1), genre: genre.into(), nom: nom.into(), icone: icone.into(), cible: cible.into(), secondes: 45, quand: String::new() })
     .collect()
 }
 
@@ -99,9 +101,12 @@ mod tests {
     fn boutons_valables_et_discrets() {
         let l = boutons_de_depart();
         assert!(l.iter().all(Bouton::valable));
-        let b = |genre: &str, cible: &str| Bouton { id: "x".into(), genre: genre.into(), nom: "Essai".into(), icone: "appli".into(), cible: cible.into(), secondes: 0 };
+        let b = |genre: &str, cible: &str| Bouton { id: "x".into(), genre: genre.into(), nom: "Essai".into(), icone: "appli".into(), cible: cible.into(), secondes: 0, quand: String::new() };
         assert!(!b("site", "file:///c:/x").valable() && !b("site", "javascript:1").valable() && !b("lancer", "").valable() && !b("commande", "x").valable());
         assert!(b("site", "https://exemple.ch").valable());
+        assert!(!Bouton { quand: "x".into(), ..b("clip", "") }.valable() && Bouton { quand: "jeu".into(), ..b("clip", "") }.valable());
+        // Un fichier de la 1.0.0 n'a pas « quand »
+        assert!(serde_json::from_str::<Bouton>(r#"{"id":"b1","genre":"clip","nom":"Clip","icone":"clip","cible":"","secondes":45}"#).unwrap().valable());
         assert!(!b("lancer", r"C:\Secret\x.exe").public().to_string().contains("Secret"), "le chemin reste sur le PC");
     }
 }

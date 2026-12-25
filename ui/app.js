@@ -1,6 +1,6 @@
 // Fenêtre du PC : associer un téléphone, choisir ses boutons, réglages.
 import { icone, NOMS, poserIcones } from './tel/icones.js';
-import { GENRES, deplacer, minutes, nouveauNumero, vuIlYA } from './boutons.js';
+import { GENRES, QUAND, deplacer, minutes, nouveauNumero, vuIlYA } from './boutons.js';
 
 const { invoke } = window.__TAURI__.core;
 const $ = (q, d = document) => d.querySelector(q);
@@ -67,7 +67,7 @@ async function relire() {
 
 // --- Boutons ---
 function dessinerBoutons() {
-  $('#boutons').innerHTML = boutons.map((b) => `<button class="tuile ${b.genre === 'clip' ? 'clip' : ''}" data-id="${esc(b.id)}" title="${esc(GENRES[b.genre]?.nom || '')}">${icone(b.icone)}<b>${esc(b.nom)}</b></button>`).join('') + `<button class="tuile plus" data-ajouter>${icone('plus')}<b>Ajouter</b></button>`;
+  $('#boutons').innerHTML = boutons.map((b) => `<button class="tuile ${b.genre === 'clip' ? 'clip' : ''}" data-id="${esc(b.id)}" title="${esc(GENRES[b.genre]?.nom || '')}">${icone(b.icone)}<b>${esc(b.nom)}</b>${b.quand ? `<i class="quand">${QUAND[b.quand]}</i>` : ''}</button>`).join('') + `<button class="tuile plus" data-ajouter>${icone('plus')}<b>Ajouter</b></button>`;
 }
 
 async function garder(l) {
@@ -138,6 +138,7 @@ function editer(b, neuf = false) {
     ${b.genre === 'chrono' ? `<label class="champ"><span>Secondes</span><input id="secondes" type="number" min="1" max="3600" value="${b.secondes || 45}"></label>` : ''}
     <label class="champ"><span>Nom</span><input id="nom" maxlength="24" value="${esc(b.nom)}"></label>
     ${g.fixe ? '' : `<div class="champ"><span>Icône</span><div class="choix-icones">${NOMS.filter((n) => !['roue', 'plus', 'fermer', 'haut', 'bas', 'partager', 'poubelle', 'micro_coupe', 'muet'].includes(n)).map((n) => `<button data-icone="${n}" class="${n === b.icone ? 'actif' : ''}" aria-label="${n}">${icone(n)}</button>`).join('')}</div></div>`}
+    <div class="champ"><span>Montrer</span><div class="choix">${Object.entries(QUAND).map(([k, n]) => `<button data-quand="${k}" class="${k === (b.quand || '') ? 'actif' : ''}">${n}</button>`).join('')}</div></div>
     <div class="pied">${neuf ? '' : '<button class="danger" data-supprimer>Supprimer</button>'}<button class="principal" data-garder>${neuf ? 'Ajouter' : 'Garder'}</button></div>`);
   if (g.cible && b.genre !== 'site') chargerCibles(b.genre);
 }
@@ -196,6 +197,7 @@ document.addEventListener('click', async (e) => {
   } else if ('ajouter' in d) choisirGenre();
   else if (d.genre) { const g = GENRES[d.genre]; editer({ id: nouveauNumero(boutons), genre: d.genre, nom: g.court || g.nom, icone: g.icone, cible: '', secondes: 45 }, true); }
   else if (d.id) editer(boutons.find((x) => x.id === d.id));
+  else if ('quand' in d && edite) { edite.quand = d.quand; for (const x of b.parentElement.children) x.classList.toggle('actif', x === b); }
   else if (d.icone && edite) { edite.icone = d.icone; for (const x of b.parentElement.children) x.classList.toggle('actif', x === b); }
   else if (d.cible) {
     const c = choixCible[d.cible], ancien = choixCible.find((x) => x.id === edite.cible)?.nom || GENRES[edite.genre].court || GENRES[edite.genre].nom;

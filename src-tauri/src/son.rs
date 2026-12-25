@@ -323,4 +323,39 @@ mod tests {
         assert_eq!(nom_programme(r"C:\x\monjeu.exe"), "Monjeu");
         println!("{}", nom_programme(r"C:\Windows\explorer.exe"));
     }
+
+    /// Avec une vraie carte son (virtuelle) et Edge qui joue un morceau : scripts/essai-son.mjs
+    #[test]
+    #[ignore]
+    fn avec_du_vrai_son() {
+        let s = lire();
+        println!("son : {s}");
+        assert!(s["volume"].is_u64() && s["micro"].is_object() && !s["sorties"].as_array().unwrap().is_empty());
+        let navigateur = |s: &Value| s["applis"].as_array().unwrap().iter().find(|a| a["id"] == "msedge.exe").cloned().unwrap();
+        assert_eq!(navigateur(&s)["genre"], "navigateur");
+        volume("msedge.exe", 42).unwrap();
+        muet("msedge.exe", Some(true)).unwrap();
+        let a = navigateur(&lire());
+        assert_eq!((a["volume"].as_u64(), a["muet"].as_bool()), (Some(42), Some(true)));
+        muet("msedge.exe", None).unwrap();
+        assert_eq!(navigateur(&lire())["muet"], false);
+        volume("general", 37).unwrap();
+        muet("general", None).unwrap();
+        let g = lire();
+        assert_eq!((g["volume"].as_u64(), g["muet"] == true), (Some(37), s["muet"] != true));
+        muet("general", None).unwrap();
+        for voulu in [true, false] {
+            assert_eq!(micro(Some(voulu)), Ok(voulu));
+            assert_eq!(lire()["micro"]["muet"], voulu);
+        }
+        // Par l'interface que Windows ne documente pas
+        let id = s["sortie"].as_str().unwrap();
+        println!("sortie choisie : {}", sortie(Some(id)).unwrap());
+        if let Some(autre) = s["sorties"].as_array().unwrap().iter().find(|x| x["id"] != id) {
+            sortie(autre["id"].as_str()).unwrap();
+            assert_eq!(lire()["sortie"], autre["id"]);
+            sortie(Some(id)).unwrap();
+        }
+        assert!(sortie(Some("absente")).is_err());
+    }
 }

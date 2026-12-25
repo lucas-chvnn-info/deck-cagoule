@@ -130,4 +130,36 @@ mod tests {
         println!("musique : {}", lire().0);
         fermer();
     }
+
+    /// Edge joue un morceau : scripts/essai-son.mjs
+    #[test]
+    #[ignore]
+    fn avec_un_vrai_morceau() {
+        let attendre = |quoi: &str, f: &dyn Fn(&Value) -> bool| {
+            for _ in 0..50 {
+                let m = lire().0;
+                if f(&m) {
+                    return m;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(200));
+            }
+            panic!("{quoi} : {}", lire().0);
+        };
+        let m = attendre("morceau en cours", &|m| m["lecture"] == true && m["titre"] == "Morceau d'essai");
+        println!("musique : {m}");
+        assert_eq!(m["duree"], 60);
+        let maintenant = noyau::appareils::maintenant() as i64 * 1000;
+        assert!((m["depuis"].as_i64().unwrap() - maintenant).abs() < 120_000, "heure de la place : {m}");
+        commander(Musique::Pause).unwrap();
+        attendre("pause", &|m| m["lecture"] == false);
+        commander(Musique::Pause).unwrap();
+        attendre("reprise", &|m| m["lecture"] == true);
+        commander(Musique::Suivant).unwrap();
+        attendre("suivant", &|m| m["titre"] == "Morceau suivant");
+        if m["deplacer"] == true {
+            avancer(30).unwrap();
+            attendre("déplacement", &|m| m["position"].as_f64().is_some_and(|p| (29.0..40.0).contains(&p)));
+        }
+        fermer();
+    }
 }

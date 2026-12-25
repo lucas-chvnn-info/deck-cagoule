@@ -34,3 +34,5 @@ main { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; pa
 .bloc { border-top: 1px solid var(--bordure); padding-top: 16px; display: grid; gap: 10px; }
 #toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 10px); background: #33353a; border-radius: 12px; padding: 11px 18px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 10; max-width: 80vw; } #toast.visible { opacity: 1; transform: translate(-50%, 0); } #toast.rate { color: #ffb3bc; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+.choix { display: flex; gap: 6px; } .choix button { flex: 1; } .choix .actif { border-color: var(--accent); color: var(--clair); background: rgba(47, 111, 237, .2); }
+.tuile { position: relative; } .quand { position: absolute; top: 8px; right: 9px; font-style: normal; font-size: 11px; color: var(--discret); } .tuile.clip .quand { color: #dbe7ff; } .fantome { position: fixed; }

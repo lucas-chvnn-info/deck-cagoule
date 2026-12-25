@@ -6,7 +6,7 @@ import { esc, ficheHtml, joueurs, trackerHtml } from './tracker.js';
 import { deckHtml, gereDeck, majDeck, rapidesHtml } from './deck.js';
 import { sonHtml, gereSon, majSon } from './son.js';
 import { gereMusique, majTemps, musiqueHtml } from './musique.js';
-import { accueilHtml } from './accueil.js';
+import { accueilHtml, courbeHtml, noter } from './accueil.js';
 
 const $ = (q, d = document) => d.querySelector(q);
 const etat = {};
@@ -49,7 +49,7 @@ export async function agir(action, { muet = false } = {}) {
 // --- Pages ---
 const PAGES = {
   jeu: { nom: 'Jeu', icone: 'jeu', sections: ['jeu', 'r6', 'tableau', 'materiel', 'pc', 'boutons'], html: () => (joueurs(etat.tableau) ? trackerHtml(etat.tableau, reglages.vueR6) + rapidesHtml(etat) : accueilHtml(etat)), maj: () => majRapides() },
-  deck: { nom: 'Deck', icone: 'deck', sections: ['boutons'], html: () => deckHtml(etat), maj: () => majDeck($('#page'), etat) },
+  deck: { nom: 'Deck', icone: 'deck', sections: ['boutons', 'jeu', 'r6'], html: () => deckHtml(etat), maj: () => majDeck($('#page'), etat) },
   son: { nom: 'Son', icone: 'son', sections: [], html: () => sonHtml(etat), maj: () => majSon($('#page'), etat) },
   musique: { nom: 'Musique', icone: 'musique', sections: ['musique', 'pochette'], html: () => musiqueHtml(etat), maj: () => majTemps($('#page'), etat, Date.now() - liaison.decalage) },
 };
@@ -91,6 +91,7 @@ function titre() {
 let enJeu = null, nouvellePartie = '';
 function recu(cles) {
   document.body.classList.remove('attente');
+  if (cles.includes('materiel')) noter(etat.materiel);
   const jeu = etat.jeu?.nom || etat.r6?.jeu?.nom || null, r6 = !!(etat.jeu?.r6 || etat.r6?.jeu?.r6), lui = etat.tableau?.manches?.at?.(-1)?.partie || etat.tableau?.lobby?.partie || '';
   // La page suit le jeu : le tracker dès que R6 a une partie, le deck quand le jeu se ferme. Jamais deux fois pour la même partie.
   if (reglages.auto) {
@@ -103,6 +104,7 @@ function recu(cles) {
   const p = PAGES[page];
   if (cles.some((c) => p.sections.includes(c))) dessiner(); else p.maj?.();
   if (feuille === 'joueur' && cles.includes('tableau')) montrerJoueur(choisi);
+  if (feuille === 'courbe' && cles.includes('materiel')) montrerCourbe(choisi);
 }
 
 // --- Feuille du bas : fiche d'un joueur, réglages ---
@@ -122,6 +124,11 @@ function montrerJoueur(pseudo) {
   if (h) ouvrirFeuille('joueur', h); else fermerFeuille();
 }
 
+function montrerCourbe(quoi) {
+  choisi = quoi;
+  ouvrirFeuille('courbe', courbeHtml(quoi));
+}
+
 function montrerReglages() {
   const oui = (cle, nom, aide) => `<label class="reglage"><span><b>${nom}</b><small>${aide}</small></span><input type="checkbox" data-reglage="${cle}"${reglages[cle] ? ' checked' : ''}></label>`;
   ouvrirFeuille('reglages', `<h2>Réglages</h2>${oui('eveil', "Garder l'écran allumé", 'Branche le téléphone : la batterie descend plus vite.')}${oui('auto', 'Suivre le jeu', 'Le tracker s’ouvre tout seul en partie.')}
@@ -137,6 +144,7 @@ document.addEventListener('click', async (e) => {
   if (b.id === 'in-passer') return demarrer();
   if (b.dataset.page) { vibrer(); return changer(b.dataset.page); }
   if (b.dataset.vueR6) { reglages.vueR6 = b.dataset.vueR6; garder(); return dessiner(); }
+  if (b.dataset.courbe) return montrerCourbe(b.dataset.courbe);
   if (b.dataset.joueur) return montrerJoueur(b.dataset.joueur);
   if ('partir' in b.dataset) {
     if (b.dataset.sur) return liaison.partir();

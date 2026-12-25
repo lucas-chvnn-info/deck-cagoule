@@ -115,3 +115,6 @@ em.jaune { color: #f5d36c; } em.orange { color: var(--orange); } em.grise { colo
 }
 @media (max-height: 700px) and (orientation: portrait) { .joueur { height: 41px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+.anneau { background: none; border: 0; padding: 0; color: inherit; font: inherit; }
+.c-chiffres { display: flex; gap: 26px; } .c-chiffres div { display: grid; line-height: 1.25; } .c-chiffres b { font-size: 26px; font-variant-numeric: tabular-nums; } .c-chiffres small { color: var(--discret); font-size: 12px; } .c-chiffres .usage b { color: #6f9dff; } .c-chiffres .chaleur b { color: var(--orange); }
+.courbe { width: 100%; height: 150px; display: block; } .courbe path { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; } .courbe .repere { stroke: var(--bordure); stroke-width: 1; } .courbe .usage { stroke: #6f9dff; } .courbe .chaleur { stroke: var(--orange); } .c-temps { display: flex; justify-content: space-between; color: var(--discret); font-size: 12px; margin-top: -8px; }

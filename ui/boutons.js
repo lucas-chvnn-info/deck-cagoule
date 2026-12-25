@@ -26,6 +26,9 @@ export function nouveauNumero(l) {
   for (let n = 1; ; n++) if (!pris.has(`b${n}`)) return `b${n}`;
 }
 
+/** Quand montrer un bouton sur le téléphone */
+export const QUAND = { '': 'Toujours', jeu: 'En jeu', hors: 'Hors jeu' };
+
 export const minutes = (s) => (s == null ? '' : `Valable encore ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
 
 export function vuIlYA(t, maintenant = Date.now() / 1000) {

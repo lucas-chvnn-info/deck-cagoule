@@ -7,8 +7,9 @@ globalThis.document = bidon(); globalThis.addEventListener = () => {};
 const { readFile } = await import('node:fs/promises');
 for (const f of ['rangs', 'operateurs']) (0, eval)(`${await readFile(new URL(`../ui/r6/${f}.js`, import.meta.url), 'utf8')};Object.assign(globalThis, ${f === 'rangs' ? '{ logoRang, logoPlace, texteLegende }' : '{ icone }'})`);
 const { attente, lignes, lireAncre } = await import('../ui/tel/connexion.js');
+const { visibles } = await import('../ui/tel/visibles.js');
 const { cumul, ficheHtml, joueurs, kdMoyen, partie, trackerHtml } = await import('../ui/tel/tracker.js');
-const { accueilHtml, tempsJeu } = await import('../ui/tel/accueil.js');
+const { accueilHtml, courbeHtml, ligne, noter, tempsJeu } = await import('../ui/tel/accueil.js');
 
 const j = (pseudo, equipe, plus = {}) => ({ pseudo, profil: `P-${pseudo}`, equipe, operateur: 'Ash', arme: 'G36C', kills: 1, mort: false, assists: 0, inflige: 50, partie: null, ...plus });
 const stat = (kills, morts) => ({ saison: 44, rang: 20, pic_saison: 22, kills, morts, victoires: 10, defaites: 10, abandons: 0, points: 2000, niveau: 200 });
@@ -60,4 +61,22 @@ test('accueil : heure, jeu en cours, état du PC', () => {
   assert.equal(tempsJeu(3700), '1 h 01');
   const h = accueilHtml({ jeu: { nom: 'Jeu <x>', r6: true, depuis: 0 }, materiel: { cpu: 20, gpu: null, ram: 50 } }, new Date(2026, 0, 5, 9, 4));
   assert.ok(h.includes('09:04') && h.includes('Jeu &lt;x&gt;') && h.includes('Ouvre R6 Cagoule') && !h.includes('Carte'));
+});
+
+test('boutons montrés selon le moment', () => {
+  const b = (id, quand) => ({ id, quand, nom: id, genre: 'son', icone: 'son' }), boutons = [b('a', ''), b('b', 'jeu'), b('c', 'hors'), b('d')];
+  assert.deepEqual(visibles({ boutons }).map((x) => x.id), ['a', 'c', 'd']);
+  assert.deepEqual(visibles({ boutons, jeu: { nom: 'x' } }).map((x) => x.id), ['a', 'b', 'd']);
+  assert.deepEqual(visibles({ boutons, r6: { jeu: { nom: 'x' } } }).map((x) => x.id), ['a', 'b', 'd']);
+  assert.equal(visibles({}), undefined);
+});
+
+test('courbe : 10 minutes, coupée quand rien n’est arrivé', () => {
+  const l = [{ t: 400000, m: { cpu: 50 } }, { t: 402000, m: { cpu: 100 } }, { t: 600000, m: { cpu: 0 } }, { t: 600000, m: {} }];
+  assert.equal(ligne(l, 'cpu', 600000), 'M200.0 60.0L201.0 0.0M300.0 120.0');
+  assert.equal(courbeHtml('cpu'), '');
+  noter({ cpu: 10, cpu_temp: 60, ram: 5 }, 1000);
+  noter({ cpu: 40, cpu_temp: 71, ram: 5 }, 3000);
+  const h = courbeHtml('cpu', 3000);
+  assert.ok(h.includes('max 71') && h.includes('40 %') && !courbeHtml('ram', 3000).includes('°C') && courbeHtml('x') === '');
 });
