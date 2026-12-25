@@ -24,7 +24,7 @@ $a = Lire; $t = [Diagnostics.Stopwatch]::StartNew(); $c = ($a | Measure-Object C
 @{ mo = [math]::Round(($b | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB, 1); processus = @($b).Count; cpu = [math]::Round(100 * (($b | Measure-Object CPU -Sum).Sum - $c) / $t.Elapsed.TotalSeconds / $env:NUMBER_OF_PROCESSORS, 2) } | ConvertTo-Json -Compress`));
 
 async function jusqua(quoi, essai, ms = 60000) {
-  for (const fin = Date.now() + ms; Date.now() < fin; await pause(300)) { const r = await essai().catch(() => null); if (r) return r; }
+  for (const fin = Date.now() + ms; Date.now() < fin; await pause(300)) { const r = await Promise.resolve().then(essai).catch(() => null); if (r) return r; }
   throw new Error(`${quoi} : rien au bout de ${ms / 1000} s`);
 }
 const suivre = (p, nom) => {
