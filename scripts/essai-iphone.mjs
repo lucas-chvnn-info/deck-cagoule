@@ -93,6 +93,8 @@ try {
   await pause(3000);
   photo('06-tracker');
   verifier('10 joueurs sans défiler', await js("const z = document.querySelector('#page').getBoundingClientRect(); return [...document.querySelectorAll('.joueur')].every((j) => j.getBoundingClientRect().bottom <= z.bottom + 1)"));
+  verifier('boutons rapides entiers sous le tracker', await js("return document.querySelector('.rapides').getBoundingClientRect().bottom <= document.querySelector('#page').getBoundingClientRect().bottom + 1"));
+  mesures.hauteur = await js('return [innerWidth, innerHeight, document.querySelector("#page").clientHeight]');
   mesures.eveil = await js("const v = document.querySelector('video.eveil'); return v ? { pause: v.paused, temps: v.currentTime, erreur: v.error && v.error.code } : null");
   await pause(3000);
   mesures.eveil_apres = await js("return document.querySelector('video.eveil')?.currentTime ?? null");

@@ -34,7 +34,7 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 #titre { display: flex; align-items: center; gap: 9px; min-width: 0; } #titre b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .voyant { width: 9px; height: 9px; border-radius: 50%; background: var(--vert); flex: none; } .coupe .voyant { background: var(--orange); animation: respire 1s infinite; }
 #roue { width: 44px; height: 44px; display: grid; place-items: center; color: var(--discret); }
-#page { overflow: hidden auto; -webkit-overflow-scrolling: touch; padding: 4px calc(var(--d) + 12px) 10px calc(var(--g) + 12px); transition: opacity .3s; }
+#page { overflow: hidden auto; padding: 4px calc(var(--d) + 12px) 10px calc(var(--g) + 12px); transition: opacity .3s; }
 #page.arrive > * { animation: arrive .22s ease-out; } @keyframes arrive { from { opacity: .4; transform: translateY(8px); } }
 .coupe #page { opacity: .45; }
 #onglets { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px 8px calc(var(--b) + 4px); background: var(--panneau); border-top: 1px solid var(--bordure); }
@@ -113,7 +113,7 @@ em.jaune { color: #f5d36c; } em.orange { color: var(--orange); } em.grise { colo
   .accueil { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 40px; } .heure { font-size: 88px; } .date { margin: 0; grid-column: 1; } .encours, .accueil .discret { grid-column: 1; } .anneaux { grid-column: 2; grid-row: 1 / 5; margin: 0; align-self: center; }
   #feuille section { border-radius: 20px 20px 0 0; max-height: 94%; } #toast { bottom: calc(var(--b) + 16px); }
 }
-@media (max-height: 700px) and (orientation: portrait) { .joueur { height: 37px; } .rapides { margin-top: 6px; } .rapides .tuile { height: 48px; } .rapides .tuile b { display: none; } .equipes { gap: 4px; } }
+@media (max-height: 760px) and (orientation: portrait) { .joueur { height: 37px; } .rapides { margin-top: 6px; } .rapides .tuile { height: 48px; } .rapides .tuile b { display: none; } .equipes { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 .anneau { background: none; border: 0; padding: 0; color: inherit; font: inherit; }
 .c-chiffres { display: flex; gap: 26px; } .c-chiffres div { display: grid; line-height: 1.25; } .c-chiffres b { font-size: 26px; font-variant-numeric: tabular-nums; } .c-chiffres small { color: var(--discret); font-size: 12px; } .c-chiffres .usage b { color: #6f9dff; } .c-chiffres .chaleur b { color: var(--orange); }
@@ -141,3 +141,5 @@ em.jaune { color: #f5d36c; } em.orange { color: var(--orange); } em.grise { colo
 @media (orientation: landscape) and (max-height: 560px) { .manche { grid-template-columns: 2fr 3fr; gap: 12px; max-width: none; } .ma-ligne { height: 41px; } .ma-entete { height: 18px; } }
 @media (orientation: portrait) { .partie .choix button { padding: 6px 8px; } .n-manche { display: none; } .partie .suite::first-letter { text-transform: uppercase; } .partie .suite { display: inline-block; } }
 #feuille .s-tuiles { grid-template-columns: 1fr 1fr 1.1fr 1.7fr; } .s-tuiles > div { min-width: 0; } .s-tuiles b { white-space: nowrap; }
+/* Safari dessine la page qui défile devant le reste : le fond de la musique passait sur les onglets */
+#app > header, #onglets { position: relative; z-index: 1; }
