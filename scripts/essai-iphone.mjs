@@ -50,16 +50,9 @@ async function jusqua(quoi, script, ms = 25000) {
   return null;
 }
 const trouver = async (q) => Object.values(await wd('POST', '/element', { using: 'css selector', value: q }))[0];
-/** Toucher au milieu de l'élément, par le pilote de Safari */
-const toucher = async (q) => wd('POST', `/element/${await trouver(q)}/click`);
-/** Le même geste, décrit à la main : dit quels événements la page reçoit */
-async function geste(q) {
-  const e = await trouver(q);
-  await js("window.recus = []; for (const n of ['touchstart', 'pointerdown', 'pointerup', 'pointercancel', 'touchend', 'click']) document.addEventListener(n, (x) => recus.push(`${n} ${x.target.id || x.target.tagName}`), true)");
-  await wd('POST', '/actions', { actions: [{ type: 'pointer', id: 'doigt', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, origin: { 'element-6066-11e4-a52e-4f735466cecf': e }, x: 0, y: 0 }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 60 }, { type: 'pointerUp', button: 0 }] }] });
-  await pause(800);
-  return js('return window.recus');
-}
+/** Clic donné par la page elle-même : dans le simulateur, le pilote de Safari pose le doigt mais ne le relève jamais.
+ *  Le vrai toucher est essayé dans WebKit (essai-webkit.mjs). */
+const toucher = async (q) => { await trouver(q); await js(`document.querySelector('${q}').click()`); };
 
 try {
   // Le premier lancement de Safari est lent sur ces Mac : ouvert d'abord à la main, puis plusieurs essais
@@ -79,14 +72,12 @@ try {
   await pause(1500);
   photo('01-installer');
   mesures.agent = await js('return navigator.userAgent');
-  mesures.geste = await geste('#in-passer');
-  // La bulle de bienvenue de Safari avale les premiers touchers
-  for (let i = 0; i < 5 && await js("return !document.querySelector('#installer').hidden"); i++) { await toucher('#in-passer'); await pause(1500); }
+  await toucher('#in-passer');
   await jusqua('deck affiché', "return document.querySelectorAll('.tuile').length === 12");
   verifier('le direct arrive dans Safari', await js("return !document.body.classList.contains('coupe') && document.querySelector('#ping').textContent === '14 ms'"));
   photo('02-deck');
   await toucher('[data-bouton="2"]');
-  await jusqua('micro coupé au toucher', "return document.querySelector('[data-bouton=\"2\"]').classList.contains('rouge')");
+  await jusqua('micro coupé au clic', "return document.querySelector('[data-bouton=\"2\"]').classList.contains('rouge')");
   for (const [i, n] of [[3, 'son'], [4, 'musique'], [5, 'jeu']]) {
     await toucher(`[data-page="${n}"]`);
     await pause(900);

@@ -10,6 +10,7 @@ const { attente, lignes, lireAncre } = await import('../ui/tel/connexion.js');
 const { clipNeuf, ping, visibles, volumeDe } = await import('../ui/tel/visibles.js');
 const { cumul, ficheHtml, joueurs, kdMoyen, partie, trackerHtml } = await import('../ui/tel/tracker.js');
 const { bilan, noterPartie, sessionHtml, sessionLigne } = await import('../ui/tel/session.js');
+const { bilanManche, mancheHtml } = await import('../ui/tel/manche.js');
 const { DELAI, doitDormir, place, veilleHtml } = await import('../ui/tel/veille.js');
 const { accueilHtml, courbeHtml, ligne, noter, tempsJeu } = await import('../ui/tel/accueil.js');
 
@@ -130,4 +131,17 @@ test('tuiles de volume : seulement le son du PC et une application ouverte', () 
   assert.deepEqual(volumeDe({ genre: 'appli_muette', cible: 'discord.exe' }, e), { cible: 'discord.exe', volume: 65, muet: true });
   for (const b of [{ genre: 'appli_muette', cible: 'absente.exe' }, { genre: 'micro' }, undefined]) assert.equal(volumeDe(b, e), null);
   assert.equal(volumeDe({ genre: 'son' }, {}), null);
+});
+
+test('dernière manche : qui m’a tué, et les dégâts échangés', () => {
+  const t = tableau();
+  t.manches.at(-1).joueurs[0].mort = true;
+  t.manches.at(-1).coups.push({ tireur: 'Moi', victime: 'Lui', degats: 62, final: false }, { tireur: null, victime: 'Moi', degats: 10, final: false });
+  const x = bilanManche(t), lui = x.eux.find((j) => j.pseudo === 'Lui');
+  assert.deepEqual([x.tueur.pseudo, x.tueur.mis, lui.mis, lui.recu, x.eux.length], ['Lui', 62, 62, 90, 2]);
+  assert.ok(!mancheHtml(t).includes('<b>x<') && mancheHtml(t).includes('&lt;b&gt;x'));
+  assert.equal(bilanManche({ manches: [], lobby: null }), null);
+  assert.match(mancheHtml(null), /Pas encore de manche/);
+  t.manches.at(-1).coups = [];
+  assert.match(mancheHtml(t), /pas été lus/);
 });
