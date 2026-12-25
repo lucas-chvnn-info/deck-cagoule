@@ -2,7 +2,7 @@
 const http = require('http'), fs = require('fs'), crypto = require('crypto');
 exports.lancer = (fichier, { mode = 'solo_duo' } = {}) => new Promise((ok) => {
   const jeton = crypto.randomBytes(32).toString('hex'), noms = ['Toi_Test', 'Ami_Un', 'Ami_Deux', 'Quatre', 'Cinq', 'Adv_A', 'Adv_B', 'Adv_C', 'Adversaire_Long_', 'Adv_E'], ops = ['Ash', 'Thermite', 'Twitch', 'Ace', 'Sledge', 'Doc', 'Bandit', 'Smoke', 'Mute', 'Fuze'], armes = ['G36C', '556XI', 'F2', 'AK-12', 'L85A2', 'MP5', 'MP7', 'FMG-9', 'M590A1', 'AK-74M'];
-  const e = { revision: 1, jeu: null, manches: 0, clips: 0, demandes: [] }, attend = new Set();
+  const e = { revision: 1, jeu: null, manches: 0, clips: 0, dernier: null, demandes: [] }, attend = new Set();
   const joueurs = (m) => noms.map((pseudo, i) => ({ pseudo, profil: 'x' + i, equipe: i < 5 ? 0 : 1, operateur: ops[(i + m) % 10], arme: armes[i], lien: i === 0 ? 5 : i === 1 ? 3 : 1, kills: i === 7 ? 2 : (i + m) % 3 ? 1 : 0, mort: (i * m) % 2 === 1, assists: i % 2, kills_tete: i % 2, inflige: 90 + i * 11, recu: 80, soins: 0, partie: null }));
   const T0 = Date.now() - 36e5, G = { 5: 'VDVDVDVDVD', 6: 'VVVVVDVVDV', 7: 'VVVVVDVVDV', 4: 'DDDDDVDVDV' };
   const stat = (i) => i === 7 ? null : ({ matchs: G[i] ? [...G[i]].map((c, k) => [T0 - k * 24e5 - (i > 5 ? 1 : i) * 1000, c === 'V' ? 1 : -1]) : [], rang: 16 + i, saison: 44, pic_saison: 18 + i, niveau: i === 6 ? 54 : 100 + i, kills: i === 6 ? 420 : 200 + 20 * i, morts: 230, victoires: 40, defaites: 38 - i, abandons: 1, points: 2600, classe: true, solo_duo: { rang: 22 + i, points: 3150, pic_saison: 24 + i, kills: i === 6 ? 420 : 190 + 25 * i, morts: 230, victoires: 30 + i, defaites: 28, abandons: 0 } });
@@ -15,7 +15,7 @@ exports.lancer = (fichier, { mode = 'solo_duo' } = {}) => new Promise((ok) => {
       e.demandes.push(u.pathname);
       if (q.headers['x-jeton'] !== jeton) return rendre(401, null);
       if (q.headers.origin) return rendre(403, null);
-      const etat = () => ({ v: 1, version: '1.89.0', revision: e.revision, jeu: e.jeu, clips: { actif: true, enregistrement: !!e.jeu, probleme: null } });
+      const etat = () => ({ v: 1, version: '1.90.1', revision: e.revision, jeu: e.jeu, clips: { actif: true, enregistrement: !!e.jeu, probleme: null, dernier: e.dernier } });
       if (u.pathname === '/v1/etat') return rendre(200, etat());
       if (u.pathname === '/v1/attendre') { if (+u.searchParams.get('revision') < e.revision) return rendre(200, etat()); const f = () => { clearTimeout(t); rendre(200, etat()); }, t = setTimeout(() => { attend.delete(f); f(); }, 25000); return attend.add(f); }
       if (u.pathname === '/v1/tableau') {
@@ -30,6 +30,6 @@ exports.lancer = (fichier, { mode = 'solo_duo' } = {}) => new Promise((ok) => {
     });
   }).listen(0, '127.0.0.1', () => {
     fs.writeFileSync(fichier, JSON.stringify({ v: 1, port: s.address().port, jeton }));
-    ok({ e, partie: (n) => { e.jeu = { nom: 'Rainbow Six Siege', r6: true, depuis_s: 60 }; e.manches = n; monter(); }, fin: () => { e.jeu = null; monter(); }, fermer: () => { s.closeAllConnections(); s.close(); } });
+    ok({ e, partie: (n) => { e.jeu = { nom: 'Rainbow Six Siege', r6: true, depuis_s: 60 }; e.manches = n; monter(); }, dernier: (d) => { e.dernier = d; monter(); }, fin: () => { e.jeu = null; monter(); }, fermer: () => { s.closeAllConnections(); s.close(); } });
   });
 });

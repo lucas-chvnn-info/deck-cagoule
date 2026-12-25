@@ -2,6 +2,8 @@
 // s'associe par le QR code, puis commande le PC. node scripts/essai-windows.mjs <exe> <dossier des captures>
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
 
 const [exe, sortie] = process.argv.slice(2), PORT = 9333, erreurs = [], mesures = {};
@@ -79,6 +81,21 @@ try {
   verifier('bouton inconnu refusé', !mesures.bouton_inconnu.ok);
   mesures.en_direct = poids(10);
 
+  // R6 Cagoule (faux, joueurs inventés) s'ouvre : l'app le trouve par son fichier, le tracker arrive tout seul
+  const dossier = join(process.env.APPDATA, 'ch.lucas-chvnn.r6-cagoule');
+  mkdirSync(dossier, { recursive: true });
+  const pont = await createRequire(import.meta.url)('./faux-pont.cjs').lancer(join(dossier, 'pont.json'));
+  pont.partie(5);
+  verifier('tracker : 10 joueurs', await jusqua('Tracker', () => t.evaluate(() => document.querySelectorAll('.joueur').length === 10), 20000));
+  await pause(2500);
+  await t.screenshot({ path: `${sortie}/10-telephone-tracker.png` });
+  mesures.clip_r6 = await agir({ action: 'clip' });
+  verifier('clip gardé par R6 Cagoule', mesures.clip_r6.ok && pont.e.clips === 1);
+  pont.dernier({ id: 5, quand: 5, titre: '3K · Ash · Banque · Toi_Test' });
+  verifier('clip automatique annoncé', await jusqua('Annonce', () => t.evaluate(() => /3K · Ash · Banque$/.test(document.querySelector('#toast').textContent)), 10000));
+  pont.fermer();
+  await jusqua('R6 Cagoule fermé', () => t.evaluate(() => document.querySelectorAll('.joueur').length === 0), 20000);
+
   // Un bouton ajouté dans la fenêtre arrive sur le téléphone
   const clic = (q) => p.evaluate((x) => document.querySelector(x).click(), q);
   await clic('[data-ajouter]');
@@ -92,6 +109,16 @@ try {
   await t.tap('[data-page="deck"]');
   verifier('bouton ajouté visible sur le téléphone', await jusqua('Nouveau bouton', () => t.evaluate(() => document.querySelectorAll('.tuile').length === 10), 8000));
   verifier('le chemin du programme reste sur le PC', !(await t.content()).toLowerCase().includes('start menu'));
+  // Une suite de deux boutons : la première étape rate ici (pas de carte son), la seconde se fait quand même
+  await clic('[data-ajouter]');
+  await clic('[data-genre="suite"]');
+  await clic('[data-etape="b2"]');
+  await clic('[data-etape="b1"]');
+  await p.screenshot({ path: `${sortie}/11-suite.png` });
+  await clic('[data-garder]');
+  await pause(600);
+  mesures.suite = await agir({ action: 'bouton', id: 'b11' });
+  verifier('suite : dit ce qui a raté', !mesures.suite.ok && /Micro/.test(mesures.suite.message));
   await clic('#roue');
   await pause(700);
   await p.screenshot({ path: `${sortie}/09-reglages.png` });
