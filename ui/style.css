@@ -13,8 +13,8 @@ main { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; pa
 .carte { background: var(--panneau); border: 1px solid var(--bordure); border-radius: 18px; padding: 18px; overflow: auto; min-height: 0; } .tete { display: grid; gap: 2px; margin-bottom: 14px; }
 #telephones { display: flex; flex-direction: column; gap: 14px; }
 
-.qr { display: grid; justify-items: center; gap: 12px; text-align: center; animation: arrive .25s ease-out; } @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
-.qr .image { width: 232px; height: 232px; border-radius: 18px; overflow: hidden; background: #fff; } .qr svg { width: 100%; height: 100%; display: block; }
+.qr { display: grid; justify-items: center; gap: 10px; text-align: center; animation: arrive .25s ease-out; } @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+.qr .image { width: 204px; height: 204px; border-radius: 18px; overflow: hidden; background: #fff; } .qr svg { width: 100%; height: 100%; display: block; }
 .code { font: 700 30px/1 ui-monospace, Consolas, monospace; letter-spacing: 6px; padding-left: 6px; } .etapes { text-align: left; display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; counter-reset: n; } .etapes li { display: flex; gap: 10px; counter-increment: n; } .etapes li::before { content: counter(n); flex: none; width: 22px; height: 22px; border-radius: 50%; background: rgba(47, 111, 237, .22); color: var(--clair); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 .tel { display: flex; align-items: center; gap: 12px; background: var(--carte); border-radius: 14px; padding: 12px 8px 12px 14px; } .tel > .i { color: var(--clair); width: 26px; height: 26px; } .tel div { flex: 1; display: grid; } .tel button { background: none; border: 0; padding: 8px; color: var(--discret); } .tel button:hover { color: var(--rouge); }
 .vert { color: var(--vert); } .aide { border-top: 1px solid var(--bordure); padding-top: 12px; margin-top: auto; } .aide summary { cursor: pointer; color: var(--discret); } .aide p { margin: 8px 0; } .aide button { padding: 6px 12px; }
