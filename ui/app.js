@@ -36,7 +36,7 @@ function fermerAssociation() {
 function dessinerTelephones() {
   const l = etat.telephones || [], reste = etat.invitation?.reste_s ?? invitation?.reste_s;
   const qr = invitation && `<div class="qr"><h2>Associer un téléphone</h2><div class="image">${invitation.qr}</div>
-    <ol class="etapes"><li><span>Même Wi-Fi que ce PC</span></li><li><span>Vise ce QR code avec l'appareil photo</span></li><li><span>Partager, puis « Sur l'écran d'accueil »</span></li></ol>
+    <ol class="etapes"><li><span>Même Wi-Fi que ce PC</span></li><li><span>Vise ce QR code avec l'appareil photo</span></li><li><span>Partager (dans « ··· » sur iOS 26), puis « Sur l'écran d'accueil »</span></li></ol>
     <small>Ou ouvre <b>http://${esc(invitation.adresse)}</b> et tape</small><div class="code">${esc(invitation.code)}</div><small data-reste>${minutes(reste)}</small><button data-fermer-association>Fermer</button></div>`;
   const html = `${etat.panne ? `<p class="alerte">${esc(etat.panne)}</p>` : etat.version && !etat.adresse ? '<p class="alerte">Ce PC n’est relié à aucun réseau.</p>' : ''}
     ${qr || `<div class="tete" style="margin:0"><h2>Tes téléphones</h2></div>${l.map((t) => `<div class="tel">${icone('telephone')}<div><b>${esc(t.nom)}</b><small>${vuIlYA(t.vu)}</small></div><button data-oublier="${esc(t.id)}" title="Oublier ce téléphone" aria-label="Oublier ${esc(t.nom)}">${icone('poubelle')}</button></div>`).join('') || '<p class="discret">Aucun téléphone pour le moment.</p>'}

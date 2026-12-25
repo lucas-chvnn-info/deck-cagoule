@@ -29,11 +29,16 @@ while (!/PRET.*\n/.test(dit)) await pause(100);
 const invitation = () => { const [, port, , secret] = dit.trim().split('\n').at(-1).split(' '); return `http://127.0.0.1:${port}/#a=${secret}`; };
 
 // Safari piloté par WebDriver : le protocole que Safari fournit lui-même
-const pilote = spawn('safaridriver', ['-p', '4723'], { stdio: 'inherit' });
-await pause(2000);
-let session = '';
+const pilote = spawn('safaridriver', ['-p', '4723', '--diagnose'], { stdio: 'inherit' });
+let session = '', base = '';
+// Selon la version, il n'écoute qu'en IPv4 ou qu'en IPv6
+for (let i = 0; i < 60 && !base; i++) {
+  for (const h of ['127.0.0.1', '[::1]']) if (!base && await fetch(`http://${h}:4723/status`).then((r) => r.ok, () => false)) base = `http://${h}:4723`;
+  await pause(500);
+}
+console.log('pilote', base || 'muet');
 async function wd(methode, chemin, corps) {
-  const r = await fetch(`http://127.0.0.1:4723${session && `/session/${session}`}${chemin}`, { method: methode, body: methode === 'POST' ? JSON.stringify(corps ?? {}) : undefined, signal: AbortSignal.timeout(120000) });
+  const r = await fetch(`${base}${session && `/session/${session}`}${chemin}`, { method: methode, body: methode === 'POST' ? JSON.stringify(corps ?? {}) : undefined, signal: AbortSignal.timeout(120000) });
   const v = (await r.json()).value;
   if (v?.error) throw new Error(`${v.error} : ${v.message}`);
   return v;
@@ -86,7 +91,8 @@ try {
   await jusqua('relié après rechargement', "return !document.body.classList.contains('coupe') && !document.querySelector('#app').hidden && document.querySelector('#page').children.length > 0");
   mesures.actions = actions.trim().split('\n');
 } catch (e) {
-  rates.push(e.message);
+  rates.push(`${e.message} ${e.cause?.message || e.cause?.code || ''}`);
+  console.log(e);
   try { photo('98-echec'); } catch { /* pas d'image */ }
 }
 try { if (session) await wd('DELETE', ''); } catch { /* fini de toute façon */ }
