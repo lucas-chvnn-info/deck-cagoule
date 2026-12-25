@@ -1,0 +1,43 @@
+name: Un seul processus (ouvertures répétées)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  processus:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [v1.0.0, derniere]
+    steps:
+      - name: Ouvre l'app 20 fois et compte ses processus
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = if ('${{ matrix.version }}' -eq 'derniere') { gh release view -R $env:GITHUB_REPOSITORY --json tagName -q .tagName } else { '${{ matrix.version }}' }
+          gh release download $v -R $env:GITHUB_REPOSITORY -p '*setup.exe' -D app
+          Start-Process (Get-Item app\*.exe).FullName -ArgumentList '/S' -Wait
+          $exe = Join-Path (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Deck Cagoule').InstallLocation.Trim('"') 'deck-cagoule.exe'
+          "Version $v ; ouverte toute seule par l'installation : $(@(Get-Process deck-cagoule -ErrorAction SilentlyContinue).Count)"
+          $doubles = 0
+          foreach ($n in 1..20) {
+            $lance = Start-Process $exe -ArgumentList '--cache' -PassThru
+            $debut = Get-Date; $vus = @{}
+            while (((Get-Date) - $debut).TotalSeconds -lt 13) {
+              foreach ($p in Get-CimInstance Win32_Process -Filter "Name='deck-cagoule.exe'") {
+                if (-not $vus[$p.ProcessId]) { $vus[$p.ProcessId] = "    $($p.ProcessId) parent $($p.ParentProcessId) à $([math]::Round(((Get-Date) - $debut).TotalSeconds, 1)) s : $($p.CommandLine)" }
+              }
+              Start-Sleep -Milliseconds 150
+            }
+            if ($vus.Count -ne 1) { $doubles++; "Ouverture $n : $($vus.Count) processus (lancé : $($lance.Id))"; $vus.Values }
+            Get-Process deck-cagoule -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep 1
+          }
+          "Bilan $v : $doubles ouverture(s) sur 20 avec autre chose qu'un seul processus"
+          if ($doubles) { exit 1 }
