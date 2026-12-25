@@ -674,7 +674,7 @@ dependencies = [
 
 [[package]]
 name = "deck-cagoule"
-version = "1.11.0"
+version = "1.11.1"
 dependencies = [
  "noyau",
  "serde",

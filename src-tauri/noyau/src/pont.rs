@@ -94,16 +94,17 @@ impl Pont {
     pub fn lancer(self: &Arc<Self>) {
         let p = self.clone();
         let _ = std::thread::Builder::new().name("pont".into()).spawn(move || {
-            let mut revision = 0;
+            // Rien lu encore : None, et pas 0, qui est la vraie première révision de R6 Cagoule
+            let mut revision = None;
             loop {
                 if p.etat.telephones() == 0 {
                     std::thread::sleep(Duration::from_millis(700));
                     continue;
                 }
                 match p.un_tour(revision) {
-                    Some(r) => revision = r,
+                    Some(r) => revision = Some(r),
                     None => {
-                        revision = 0;
+                        revision = None;
                         p.etat.poser("r6", Value::Null);
                         p.etat.poser("tableau", Value::Null);
                         p.etat.poser("soiree", Value::Null);
@@ -115,12 +116,16 @@ impl Pont {
     }
 
     /// Attend du nouveau et le range ; la nouvelle révision, ou rien si R6 Cagoule n'est pas là
-    fn un_tour(self: &Arc<Self>, revision: u64) -> Option<u64> {
+    fn un_tour(self: &Arc<Self>, revision: Option<u64>) -> Option<u64> {
         let a = adresse(&self.fichier)?;
-        let e = if revision == 0 { demander(&a, "GET", "/v1/etat", None, Duration::from_secs(5)) } else { demander(&a, "GET", &format!("/v1/attendre?revision={revision}"), None, Duration::from_secs(35)) }.ok()?;
+        let e = match revision {
+            None => demander(&a, "GET", "/v1/etat", None, Duration::from_secs(5)),
+            Some(r) => demander(&a, "GET", &format!("/v1/attendre?revision={r}"), None, Duration::from_secs(35)),
+        }
+        .ok()?;
         let r = e["revision"].as_u64()?;
         self.etat.poser("r6", json!({ "version": e["version"], "jeu": e["jeu"], "clips": e["clips"] }));
-        if r == revision {
+        if revision == Some(r) {
             return Some(r);
         }
         let mut t = demander(&a, "GET", "/v1/tableau", None, Duration::from_secs(10)).ok()?;
@@ -206,7 +211,7 @@ mod tests {
                 let d = String::from_utf8_lossy(&t[..n]).to_string();
                 assert!(d.contains(&format!("X-Jeton: {j}")) && !d.contains("Origin"));
                 let corps = match d.split(' ').nth(1).unwrap() {
-                    "/v1/etat" => json!({ "v": 1, "version": "1.89.0", "revision": 7, "jeu": { "nom": "R6", "r6": true, "depuis_s": 3 }, "clips": { "actif": true } }),
+                    "/v1/etat" => json!({ "v": 1, "version": "1.89.0", "revision": 0, "jeu": { "nom": "R6", "r6": true, "depuis_s": 3 }, "clips": { "actif": true } }),
                     "/v1/tableau" => json!({ "manches": [{ "lieux": [1, 2], "joueurs": [{ "profil": "p1", "pseudo": "Un" }, { "profil": "", "pseudo": "?" }] }], "ubisoft": {}, "ubisoft_connecte": true, "lobby": null }),
                     "/v1/session" => json!({ "gagnees": 2, "parties": [] }),
                     "/v1/saisons" => json!({ "p1": [] }),
@@ -221,7 +226,7 @@ mod tests {
         let etat = Arc::new(Etat::default());
         let premier = etat.regarder();
         let p = Pont::nouveau(f.clone(), etat.clone());
-        assert_eq!(p.un_tour(0), Some(7));
+        assert_eq!(p.un_tour(None), Some(0), "R6 Cagoule commence à 0 : son tableau est lu quand même");
         // Saisons et agents arrivent dans un second temps
         for _ in 0..50 {
             std::thread::sleep(Duration::from_millis(40));
@@ -234,7 +239,7 @@ mod tests {
         assert_eq!((&etat.lire("r6")["jeu"]["r6"], &etat.lire("soiree")["gagnees"]), (&json!(true), &json!(2)));
         assert_eq!(p.clip().unwrap(), "Clip gardé : 30 s");
         std::fs::remove_file(&f).unwrap();
-        assert!(p.un_tour(7).is_none() && p.clip().is_err());
+        assert!(p.un_tour(Some(0)).is_none() && p.clip().is_err());
         drop(premier);
     }
 
