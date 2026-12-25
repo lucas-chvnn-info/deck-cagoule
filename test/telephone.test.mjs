@@ -9,7 +9,7 @@ for (const f of ['rangs', 'operateurs']) (0, eval)(`${await readFile(new URL(`..
 const { attente, lignes, lireAncre } = await import('../ui/tel/connexion.js');
 const { clipNeuf, ping, visibles, volumeDe } = await import('../ui/tel/visibles.js');
 const { cumul, ficheHtml, joueurs, kdMoyen, partie, trackerHtml } = await import('../ui/tel/tracker.js');
-const { bilan, finPartie, noterPartie, sessionHtml, sessionLigne, soiree } = await import('../ui/tel/session.js');
+const { bilan, finPartie, gainPoints, noterPartie, noterPoints, sessionHtml, sessionLigne, soiree } = await import('../ui/tel/session.js');
 const { annonceManche, bilanManche, mancheHtml, reperer } = await import('../ui/tel/manche.js');
 const { DELAI, doitDormir, place, veilleHtml } = await import('../ui/tel/veille.js');
 const { accueilHtml, chauffe, courbeHtml, ligne, noter, tempsJeu } = await import('../ui/tel/accueil.js');
@@ -199,4 +199,21 @@ test('fin de manche : une ligne, jamais pour une manche déjà là', () => {
   assert.equal(annonceManche('p/1', t), 'Manche 2 perdue · tué par Lui (G36C) · 2 kills');
   moi.mort = false; moi.kills = 0; m.gagnee = true;
   assert.equal(annonceManche(null, t), 'Manche 2 gagnée · resté en vie');
+});
+
+test('points de rang de la soirée : par mode, remis à zéro après une longue pause', () => {
+  const H = 3600e3, t = (points, mode = 'flex', solo = null) => { const x = tableau(); for (const m of x.manches) m.mode = mode; Object.assign(x.ubisoft.Moi, { points }, solo ? { solo_duo: { rang: 20, points: solo } } : {}); return x; };
+  let o = noterPoints({}, t(2000), H);
+  assert.equal(gainPoints(o, H), null, 'rien n’a bougé');
+  assert.equal(noterPoints(o, t(2000), H + 1000), o, 'rien de neuf : même objet');
+  assert.equal(noterPoints(o, t(2000, 'rapide'), H + 1000), o, 'partie rapide : pas de points');
+  assert.equal(noterPoints(o, { ...t(2000), ubisoft: {} }, H + 1000), o);
+  o = noterPoints(o, t(1970), 2 * H);
+  assert.equal(gainPoints(o, 2 * H), -30);
+  o = noterPoints(noterPoints(o, t(1970, 'solo_duo', 3000), 2.1 * H), t(1970, 'solo_duo', 3080), 2.5 * H);
+  assert.equal(gainPoints(o, 2.5 * H), 50, 'flex et solo/duo comptés à part, puis additionnés');
+  assert.equal(gainPoints(o, 9 * H), null);
+  assert.equal(gainPoints(noterPoints(o, t(2500), 9 * H), 9 * H), null, 'nouvelle soirée');
+  const l = [{ id: 'a', nous: 4, eux: 2, gagne: true, k: 5, d: 4, a: 1, t: 1 }];
+  assert.ok(sessionLigne(l, 50).includes('+50 pts') && sessionHtml(l, true, -30).includes('−30') && !sessionLigne(l).includes('pts'));
 });

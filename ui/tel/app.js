@@ -8,7 +8,7 @@ import { sonHtml, gereSon, majSon } from './son.js';
 import { gereMusique, majTemps, musiqueHtml } from './musique.js';
 import { doitDormir, place as placeVeille, veilleHtml } from './veille.js';
 import { bans, bansHtml } from './bans.js';
-import { finPartie, noterPartie, sessionHtml, sessionLigne, soiree } from './session.js';
+import { finPartie, gainPoints, noterPartie, noterPoints, sessionHtml, sessionLigne, soiree } from './session.js';
 import { annonceManche, mancheHtml, reperer } from './manche.js';
 import { clipNeuf, ping, volumeDe } from './visibles.js';
 import { accueilHtml, chauffe, courbeHtml, noter } from './accueil.js';
@@ -53,7 +53,7 @@ export async function agir(action, { muet = false } = {}) {
 
 // --- Pages ---
 const PAGES = {
-  jeu: { nom: 'Jeu', icone: 'jeu', sections: ['jeu', 'r6', 'tableau', 'soiree', 'bans', 'materiel', 'pc', 'boutons'], html: () => (joueurs(etat.tableau) ? trackerHtml(etat.tableau, reglages.vueR6, reglages.vueR6 === 'manche' ? mancheHtml(etat.tableau) : null, !!bans(etat.bans)) + rapidesHtml(etat) : accueilHtml(etat, new Date(), `<div class="a-lignes">${sessionLigne(maSession())}${(etat.jeu?.r6 || etat.r6?.jeu?.r6) && bans(etat.bans) ? '<button class="s-ligne" data-bans>Tes bans</button>' : ''}</div>`)), maj: () => majRapides() },
+  jeu: { nom: 'Jeu', icone: 'jeu', sections: ['jeu', 'r6', 'tableau', 'soiree', 'bans', 'materiel', 'pc', 'boutons'], html: () => (joueurs(etat.tableau) ? trackerHtml(etat.tableau, reglages.vueR6, reglages.vueR6 === 'manche' ? mancheHtml(etat.tableau) : null, !!bans(etat.bans)) + rapidesHtml(etat) : accueilHtml(etat, new Date(), `<div class="a-lignes">${sessionLigne(maSession(), gainPoints(points))}${(etat.jeu?.r6 || etat.r6?.jeu?.r6) && bans(etat.bans) ? '<button class="s-ligne" data-bans>Tes bans</button>' : ''}</div>`)), maj: () => majRapides() },
   deck: { nom: 'Deck', icone: 'deck', sections: ['boutons', 'jeu', 'r6'], html: () => deckHtml(etat), maj: () => majDeck($('#page'), etat) },
   son: { nom: 'Son', icone: 'son', sections: [], html: () => sonHtml(etat), maj: () => majSon($('#page'), etat) },
   musique: { nom: 'Musique', icone: 'musique', sections: ['musique', 'pochette'], html: () => musiqueHtml(etat), maj: () => majTemps($('#page'), etat, Date.now() - liaison.decalage) },
@@ -109,6 +109,8 @@ function titre() {
 let session = [];
 try { session = JSON.parse(localStorage.getItem('deck-session') || '[]'); } catch { /* repart de zéro */ }
 if (!Array.isArray(session)) session = [];
+let points = {};
+try { points = JSON.parse(localStorage.getItem('deck-points') || '{}') || {}; } catch { /* repart de zéro */ }
 
 // Le glissement sur une tuile ne se devine pas : dit une seule fois, quand le deck est là
 function astuce() {
@@ -132,6 +134,8 @@ function recu(cles) {
   if (cles.includes('tableau')) {
     const l = noterPartie(session, etat.tableau);
     let finie = false;
+    const pts = noterPoints(points, etat.tableau);
+    if (pts !== points) { points = pts; try { localStorage.setItem('deck-points', JSON.stringify(pts)); } catch { /* tant pis */ } if (feuille === 'session') montrerSession(); }
     if (l !== session) { const fin = finPartie(session, l); if (fin) { toast(fin, false, 8000); vibrer(); finie = true; } session = l; try { localStorage.setItem('deck-session', JSON.stringify(l)); } catch { /* tant pis */ } if (feuille === 'session') montrerSession(); }
     // Le bilan de la partie passe avant celui de sa dernière manche ; inutile aussi quand la vue « Manche » est ouverte
     const annonce = annonceManche(derniereManche, etat.tableau);
@@ -185,7 +189,7 @@ function montrerCourbe(quoi) {
 }
 
 function maSession() { return soiree(etat.soiree, etat.tableau) || session; }
-function montrerSession() { const l = maSession(); ouvrirFeuille('session', l.length ? sessionHtml(l, l !== session) : '<h2>Ta session</h2><p class="discret">Tes parties arrivent ici après la première manche.</p>'); }
+function montrerSession() { const l = maSession(); ouvrirFeuille('session', l.length ? sessionHtml(l, l !== session, gainPoints(points)) : '<h2>Ta session</h2><p class="discret">Tes parties arrivent ici après la première manche.</p>'); }
 
 function montrerReglages() {
   const oui = (cle, nom, aide) => `<label class="reglage"><span><b>${nom}</b><small>${aide}</small></span><input type="checkbox" data-reglage="${cle}"${reglages[cle] ? ' checked' : ''}></label>`;

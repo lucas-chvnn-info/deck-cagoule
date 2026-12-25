@@ -159,3 +159,5 @@ button.bannir > small { margin-left: auto; color: #6ea0ff; font-size: 13px; font
 @media (orientation: portrait) and (max-height: 690px) { #page:has(.bannir) .joueur { height: 32px; } }
 @media (orientation: landscape) and (max-height: 560px) { #page:has(.bannir) .joueur { height: 38px; } #page:has(.bannir) .bannir { padding-top: 0; padding-bottom: 0; margin-bottom: 0; } }
 @media (orientation: landscape) and (max-height: 372px) { #page:has(.bannir) .joueur { height: 32px; } }
+.s-points { display: flex; justify-content: space-between; align-items: center; background: var(--carte); border-radius: 14px; padding: 10px 14px; margin: 8px 0; color: var(--discret); } .s-points b { font-size: 18px; font-variant-numeric: tabular-nums; } .s-points .vert { color: var(--vert); } .s-points .rouge { color: var(--rouge); }
+#toast { text-wrap: balance; }
