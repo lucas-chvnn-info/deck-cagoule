@@ -2,7 +2,7 @@ name: Page du téléphone dans Safari (simulateur d'iPhone)
 
 on:
   push:
-    branches: [main, iphone]
+    branches: [iphone]
     paths: ['ui/tel/**', 'src-tauri/noyau/**', 'scripts/essai-iphone.mjs', 'scripts/faux-pont.cjs', '.github/workflows/iphone.yml']
   workflow_dispatch:
 
