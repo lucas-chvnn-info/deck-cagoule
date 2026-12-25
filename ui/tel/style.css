@@ -63,7 +63,7 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 
 /* Musique */
 .musique { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 14px; }
-.m-fond { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(50px) brightness(.35); transform: scale(1.2); z-index: -1; }
+.m-fond { position: fixed; inset: 0; width: 100%; height: 100%; opacity: .3; z-index: -1; } #page.arrive > .m-fond { animation: none; }
 .m-pochette { flex: 0 1 min(78vw, 340px); aspect-ratio: 1; min-height: 0; max-width: 100%; border-radius: 18px; overflow: hidden; background: var(--carte); display: grid; place-items: center; box-shadow: 0 14px 40px rgba(0, 0, 0, .45); } .m-pochette img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .m-bas { width: 100%; max-width: 420px; display: grid; gap: 18px; } .m-titre { display: grid; gap: 2px; text-align: center; min-width: 0; } .m-titre b { font-size: 21px; } .m-titre span { color: #c4c6cc; } .m-titre > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-temps { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 6px; color: #c4c6cc; font-size: 12px; font-variant-numeric: tabular-nums; } .m-temps > i { grid-column: 1 / -1; width: min(420px, 100%); height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .18); overflow: hidden; } .m-temps { grid-template-columns: 1fr auto; } .m-temps > i > i { display: block; height: 100%; background: #fff; border-radius: 3px; }
@@ -113,7 +113,7 @@ em.jaune { color: #f5d36c; } em.orange { color: var(--orange); } em.grise { colo
   .accueil { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 40px; } .heure { font-size: 88px; } .date { margin: 0; grid-column: 1; } .encours, .accueil .discret { grid-column: 1; } .anneaux { grid-column: 2; grid-row: 1 / 5; margin: 0; align-self: center; }
   #feuille section { border-radius: 20px 20px 0 0; max-height: 94%; } #toast { bottom: calc(var(--b) + 16px); }
 }
-@media (max-height: 700px) and (orientation: portrait) { .joueur { height: 41px; } }
+@media (max-height: 700px) and (orientation: portrait) { .joueur { height: 37px; } .rapides { margin-top: 6px; } .rapides .tuile { height: 48px; } .rapides .tuile b { display: none; } .equipes { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 .anneau { background: none; border: 0; padding: 0; color: inherit; font: inherit; }
 .c-chiffres { display: flex; gap: 26px; } .c-chiffres div { display: grid; line-height: 1.25; } .c-chiffres b { font-size: 26px; font-variant-numeric: tabular-nums; } .c-chiffres small { color: var(--discret); font-size: 12px; } .c-chiffres .usage b { color: #6f9dff; } .c-chiffres .chaleur b { color: var(--orange); }

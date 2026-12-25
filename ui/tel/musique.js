@@ -11,13 +11,22 @@ export function musiqueHtml(e) {
   const m = e.musique;
   if (!m) return `<div class="vide">${icone('musique', 'grande')}<b>Rien ne joue</b><p>Lance une musique ou une vidéo sur le PC.</p></div>`;
   const p = e.pochette;
-  return `<div class="musique">${p ? `<img class="m-fond" src="${p}" alt="">` : ''}<div class="m-pochette">${p ? `<img src="${p}" alt="">` : icone('musique', 'grande')}</div>
+  return `${p ? '<canvas class="m-fond" width="16" height="16"></canvas>' : ''}<div class="musique"><div class="m-pochette">${p ? `<img src="${p}" alt="">` : icone('musique', 'grande')}</div>
     <div class="m-bas"><div class="m-titre"><b>${esc(m.titre || 'Sans titre')}</b><span>${esc(m.artiste || m.appli || '')}</span></div>
     ${m.duree ? `<div class="m-temps"${m.deplacer ? ' data-deplacer' : ''}><i><i></i></i><span></span><span>${duree(m.duree)}</span></div>` : ''}
     <div class="m-commandes"><button data-musique="precedent" aria-label="Précédent">${icone('precedent')}</button><button data-musique="pause" class="grand" aria-label="Lecture ou pause">${icone(m.lecture ? 'pause' : 'lecture')}</button><button data-musique="suivant" aria-label="Suivant">${icone('suivant')}</button></div></div></div>`;
 }
 
+/** Fond : la pochette en 16 × 16, étirée par le navigateur. Un vrai flou plein écran coûte cher à Safari, à chaque image. */
+function peindreFond(zone) {
+  const f = zone.querySelector('.m-fond'), i = zone.querySelector('.m-pochette img');
+  if (!f || f.dataset.fait || !i?.complete || !i.naturalWidth) { if (f && i && !i.complete) i.onload = () => peindreFond(zone); return; }
+  f.dataset.fait = '1';
+  f.getContext('2d').drawImage(i, 0, 0, 16, 16);
+}
+
 export function majTemps(zone, e, heurePc) {
+  peindreFond(zone);
   const t = zone.querySelector('.m-temps'), m = e.musique;
   if (!t || !m?.duree) return;
   const p = place(m, heurePc);
