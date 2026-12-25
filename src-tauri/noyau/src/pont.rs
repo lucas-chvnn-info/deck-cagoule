@@ -79,7 +79,13 @@ impl Pont {
     /// Garde le moment, comme la touche des clips de R6 Cagoule
     pub fn clip(&self) -> Result<String, String> {
         let a = adresse(&self.fichier).ok_or("Ouvre R6 Cagoule pour garder un clip.")?;
-        let v = demander(&a, "POST", "/v1/clip", None, Duration::from_secs(20)).map_err(|_| "R6 Cagoule ne répond pas.")?;
+        let (debut, attente) = (std::time::Instant::now(), Duration::from_secs(20));
+        let v = match demander(&a, "POST", "/v1/clip", None, attente) {
+            Ok(v) => v,
+            // La réponse vient quand le fichier est écrit : long si le dossier des clips est sur un serveur
+            Err(_) if debut.elapsed() >= attente => return Ok("Clip demandé, R6 Cagoule l'écrit encore.".into()),
+            Err(_) => return Err("R6 Cagoule ne répond pas.".into()),
+        };
         let message = v["message"].as_str().unwrap_or_default().to_string();
         if v["ok"] == true { Ok(if message.is_empty() { "Clip gardé".into() } else { message }) } else { Err(if message.is_empty() { "Clip impossible.".into() } else { message }) }
     }

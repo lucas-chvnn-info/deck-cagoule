@@ -2,7 +2,9 @@
 export function clipNeuf(avant, r6) {
   const d = r6?.clips?.dernier;
   if (!d?.id || avant === undefined || avant === d.id) return null;
-  return d.titre ? `Clip gardé : ${d.titre}` : 'Clip gardé';
+  // « 3K · Ash · Bank · Pseudo » : son propre pseudo n'apprend rien
+  const m = String(d.titre || '').split(' · ');
+  return m.length > 1 ? `Clip gardé : ${m.slice(0, -1).join(' · ')}` : 'Clip gardé';
 }
 
 /** Ping montré en haut : { texte, mauvais }, ou rien */

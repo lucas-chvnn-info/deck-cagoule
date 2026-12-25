@@ -90,9 +90,10 @@ test('ping : chiffre, alerte, silence', () => {
 
 test('clip gardé tout seul : annoncé une fois, jamais au premier état', () => {
   const r6 = (id, titre) => ({ clips: { dernier: id && { id, titre } } });
-  assert.equal(clipNeuf(undefined, r6('a', 'Triple kill')), null);
-  assert.equal(clipNeuf('a', r6('a', 'Triple kill')), null);
-  assert.equal(clipNeuf('a', r6('b', 'Triple kill')), 'Clip gardé : Triple kill');
+  assert.equal(clipNeuf(undefined, r6('a', '3K · Ash · Bank · Moi')), null);
+  assert.equal(clipNeuf('a', r6('a', '3K · Ash · Bank · Moi')), null);
+  assert.equal(clipNeuf('a', r6('b', '3K · Ash · Bank · Moi')), 'Clip gardé : 3K · Ash · Bank');
   assert.equal(clipNeuf(null, r6('b')), 'Clip gardé');
+  assert.equal(clipNeuf(1, r6(2, 'Clip de 30 s')), 'Clip gardé');
   assert.equal(clipNeuf(null, { clips: {} }) ?? clipNeuf(null, null), null);
 });
