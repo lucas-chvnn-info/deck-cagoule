@@ -56,6 +56,26 @@ jobs:
           path: captures
           retention-days: 5
 
+  # La page du téléphone dans le moteur de Safari
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build -p noyau --example banc --manifest-path src-tauri/Cargo.toml
+      - run: npm install --no-save playwright@1 && npx playwright install --with-deps webkit
+      - run: node scripts/essai-webkit.mjs src-tauri/target/debug/examples/banc captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-webkit
+          path: captures
+          retention-days: 5
+
   # Volumes, micro, sorties et musique, avec une carte son virtuelle et un vrai morceau
   son:
     runs-on: windows-latest
@@ -80,7 +100,7 @@ jobs:
 
   version:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [tests, essai, son]
+    needs: [tests, essai, son, webkit]
     runs-on: windows-latest
     permissions:
       contents: write
