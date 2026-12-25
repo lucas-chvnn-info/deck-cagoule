@@ -63,6 +63,31 @@ try {
   await p.tap('[data-joueur="Adv_B"]');
   await attendre('fiche ouverte', () => !document.querySelector('#feuille').hidden);
   await p.tap('#feuille .fermer');
+  // Nouveautés d'une partie : points de rang, fin de manche, bilan, puis les bans au début de la suivante
+  const texte = (q) => p.evaluate((x) => document.querySelector(x)?.textContent || '', q);
+  pont.points(42);
+  await pause(700);
+  await p.tap('[data-session]');
+  await pause(500);
+  await photo('05b-session');
+  verifier('session : points de rang de la soirée', /\+42/.test(await texte('.s-points')));
+  await p.tap('.fermer');
+  pont.partie(6);
+  await pause(700);
+  verifier(`fin de manche dite : ${await texte('#toast.visible')}`, /^Manche 6 /.test(await texte('#toast.visible')));
+  pont.partie(9);
+  await pause(700);
+  verifier(`fin de partie dite : ${await texte('#toast.visible')}`, /^Victoire 5 – 4/.test(await texte('#toast.visible')));
+  pont.partie(0);
+  await pause(1500);
+  await p.tap('[data-bans]');
+  await pause(500);
+  await photo('05c-bans');
+  verifier('bans : 2 maps, 4 agents', await p.evaluate(() => document.querySelectorAll('.b-maps > div').length === 2 && document.querySelectorAll('.b-agents > div').length === 4));
+  await p.tap('.fermer');
+  verifier('début de partie : boutons entiers', await p.evaluate(() => { const z = document.querySelector('#page'); return z.scrollHeight <= z.clientHeight + 1; }));
+  pont.partie(5);
+  await pause(700);
   // Couché, avec les barres de Safari
   await p.setViewportSize({ width: 734, height: 343 });
   for (const v of ['score', 'manche', 'tracker']) {
