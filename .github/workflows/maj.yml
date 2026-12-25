@@ -29,9 +29,16 @@ jobs:
           "Installée : $((Get-ItemProperty $cle).DisplayVersion) dans $exe"
           Start-Process $exe -ArgumentList '--cache'
           Start-Sleep 10
-          $p = Get-Process deck-cagoule
+          # Parfois deux processus un court instant : on les note tous, puis on mesure le plus ancien
+          function Lister { Get-CimInstance Win32_Process -Filter "Name='deck-cagoule.exe'" | ForEach-Object { "  $($_.ProcessId) (parent $($_.ParentProcessId), $($_.CreationDate.ToString('HH:mm:ss'))) $($_.CommandLine)" } }
+          Lister
+          $p = Get-Process deck-cagoule | Sort-Object StartTime | Select-Object -First 1
           "En fond : $([math]::Round($p.PrivateMemorySize64 / 1MB, 1)) Mo ; démarrage avec Windows : $((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').PSObject.Properties.Name -match 'Deck')"
           foreach ($i in 1..30) { Start-Sleep 10; $v = (Get-ItemProperty $cle).DisplayVersion; if ($v -eq $derniere) { break } }
           Start-Sleep 8
+          Lister
           "Après $($i * 10) s : version $v, relancée : $([bool](Get-Process deck-cagoule -ErrorAction SilentlyContinue)), fichier $((Get-Item $exe).VersionInfo.ProductVersion)"
           if ($v -ne $derniere -or -not (Get-Process deck-cagoule -ErrorAction SilentlyContinue)) { exit 1 }
+          Start-Sleep 5
+          $n = @(Get-Process deck-cagoule).Count
+          if ($n -ne 1) { "$n processus restent ouverts"; exit 1 }
