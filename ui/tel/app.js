@@ -110,7 +110,13 @@ function astuce() {
 }
 
 let enJeu = null, nouvellePartie = '', dernierClip, dernierSeul;
+let versionPage = null;
 function recu(cles) {
+  // Le PC s'est mis à jour pendant que cette page était ouverte : elle prend la sienne
+  if (cles.includes('pc') && etat.pc?.version) {
+    if (versionPage && versionPage !== etat.pc.version) return location.reload();
+    versionPage = etat.pc.version;
+  }
   document.body.classList.remove('attente');
   if (cles.includes('materiel')) noter(etat.materiel);
   if (cles.includes('tableau')) {

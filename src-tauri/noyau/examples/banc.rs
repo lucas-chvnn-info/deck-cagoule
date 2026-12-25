@@ -89,6 +89,7 @@ fn main() {
     for l in std::io::stdin().lock().lines().map_while(Result::ok) {
         match l.as_str() {
             "code" => code(),
+            "maj" => etat.poser("pc", json!({ "nom": "PC d'essai", "version": "99.0.0" })),
             "jeu" => etat.poser("jeu", json!({ "nom": "Rainbow Six Siege", "r6": true, "depuis": noyau::appareils::maintenant() - 1500 })),
             "fin" => etat.poser("jeu", Value::Null),
             "oublier" => {
