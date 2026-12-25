@@ -15,6 +15,21 @@ export function noter(m, t = Date.now()) {
   passe = passe.filter((x) => x.t > t - DUREE);
 }
 
+// Au-delà, la puce ralentit pour se protéger. Les processeurs récents montent à 95 °C sans souci : seuil plus haut.
+const TROP = { cpu_temp: [97, 'Le processeur'], gpu_temp: [88, 'La carte graphique'] };
+let alerte = 0;
+
+/** Trop chaud depuis une minute : le texte à montrer, une fois par quart d'heure ; sinon rien */
+export function chauffe(l = passe, t = Date.now()) {
+  if (t - alerte < 900000) return null;
+  const m = l.filter((x) => x.t > t - 65000);
+  if (m.length < 8 || t - m[0].t < 50000) return null;
+  for (const [cle, [max, nom]] of Object.entries(TROP)) {
+    if (m.every((x) => x.m[cle] >= max)) { alerte = t; return `${nom} chauffe : ${Math.round(m.at(-1).m[cle])} °C`; }
+  }
+  return null;
+}
+
 /** Une ligne « M x y L… » sur 300 × 120 ; coupée quand le téléphone n'a rien reçu pendant 15 s */
 export function ligne(l, cle, maintenant) {
   let d = '', avant = null;

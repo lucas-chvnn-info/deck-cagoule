@@ -10,7 +10,7 @@ import { doitDormir, place as placeVeille, veilleHtml } from './veille.js';
 import { noterPartie, sessionHtml, sessionLigne, soiree } from './session.js';
 import { mancheHtml } from './manche.js';
 import { clipNeuf, ping, volumeDe } from './visibles.js';
-import { accueilHtml, courbeHtml, noter } from './accueil.js';
+import { accueilHtml, chauffe, courbeHtml, noter } from './accueil.js';
 
 const $ = (q, d = document) => d.querySelector(q);
 export const etat = {};
@@ -118,7 +118,7 @@ function recu(cles) {
     versionPage = etat.pc.version;
   }
   document.body.classList.remove('attente');
-  if (cles.includes('materiel')) noter(etat.materiel);
+  if (cles.includes('materiel')) { noter(etat.materiel); toast(chauffe(), true); }
   if (cles.includes('tableau')) {
     const l = noterPartie(session, etat.tableau);
     if (l !== session) { session = l; try { localStorage.setItem('deck-session', JSON.stringify(l)); } catch { /* tant pis */ } if (feuille === 'session') montrerSession(); }

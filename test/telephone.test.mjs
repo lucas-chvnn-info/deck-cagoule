@@ -12,7 +12,7 @@ const { cumul, ficheHtml, joueurs, kdMoyen, partie, trackerHtml } = await import
 const { bilan, noterPartie, sessionHtml, sessionLigne, soiree } = await import('../ui/tel/session.js');
 const { bilanManche, mancheHtml } = await import('../ui/tel/manche.js');
 const { DELAI, doitDormir, place, veilleHtml } = await import('../ui/tel/veille.js');
-const { accueilHtml, courbeHtml, ligne, noter, tempsJeu } = await import('../ui/tel/accueil.js');
+const { accueilHtml, chauffe, courbeHtml, ligne, noter, tempsJeu } = await import('../ui/tel/accueil.js');
 
 const j = (pseudo, equipe, plus = {}) => ({ pseudo, profil: `P-${pseudo}`, equipe, operateur: 'Ash', arme: 'G36C', kills: 1, mort: false, assists: 0, inflige: 50, partie: null, ...plus });
 const stat = (kills, morts) => ({ saison: 44, rang: 20, pic_saison: 22, kills, morts, victoires: 10, defaites: 10, abandons: 0, points: 2000, niveau: 200 });
@@ -159,4 +159,14 @@ test('soirée de R6 Cagoule : la partie en cours ne compte pas encore', () => {
   assert.equal(soiree(v, null).at(-1).gagne, true);
   assert.ok(sessionHtml(l, true).includes('MVP') && !sessionHtml(l, true).includes('ce téléphone'));
   for (const vide of [null, undefined, {}, { parties: [] }]) assert.equal(soiree(vide, t), null);
+});
+
+test('alerte de chauffe : une minute entière, puis silence un quart d’heure', () => {
+  const T = 1e9, l = (temp, duree = 62) => Array.from({ length: duree / 2 }, (_, i) => ({ t: T - (duree - 2) * 1000 + i * 2000, m: { cpu_temp: 80, gpu_temp: temp(i) } }));
+  assert.equal(chauffe(l(() => 80), T), null);
+  assert.equal(chauffe(l((i) => (i === 9 ? 70 : 92)), T), null, 'une baisse remet à zéro');
+  assert.equal(chauffe(l(() => 92, 20), T), null, 'trop court');
+  assert.equal(chauffe(l(() => 91.6), T), 'La carte graphique chauffe : 92 °C');
+  assert.equal(chauffe(l(() => 95), T), null, 'déjà dit');
+  assert.equal(chauffe([{ t: T, m: {} }], T + 1e6), null);
 });
