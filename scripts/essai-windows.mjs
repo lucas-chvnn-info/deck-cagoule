@@ -10,9 +10,12 @@ const [exe, sortie] = process.argv.slice(2), PORT = 9333, erreurs = [], mesures 
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 mkdirSync(sortie, { recursive: true });
 const debut = Date.now();
-const app = spawn(exe, [], { env: { ...process.env, DECK_CAGOULE_ESSAI_PORT: String(PORT) }, stdio: 'inherit' });
-let fini = false;
-app.on('exit', (c) => { if (!fini) { console.error(`L'app s'est fermée toute seule (code ${c})`); process.exit(1); } });
+let fini = false, app;
+const ouvrir = (...args) => {
+  const a = app = spawn(exe, args, { env: { ...process.env, DECK_CAGOULE_ESSAI_PORT: String(PORT) }, stdio: 'inherit' });
+  a.on('exit', (c) => { if (!fini && a === app) { console.error(`L'app s'est fermée toute seule (code ${c})`); process.exit(1); } });
+};
+ouvrir();
 
 const ps = (script) => execFileSync('powershell', ['-NoProfile', '-Command', script]).toString().trim();
 const ecran = (nom) => ps(`Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -36,7 +39,7 @@ const verifier = (quoi, vrai) => { console.log(vrai ? 'ok  ' : 'RATÉ', quoi); i
 try {
   // Fenêtre du PC : le QR code s'affiche tout seul au premier lancement
   const nav = await jusqua('Interface', () => puppeteer.connect({ browserURL: `http://127.0.0.1:${PORT}`, defaultViewport: null }));
-  const p = await jusqua('Fenêtre', async () => (await nav.pages()).find((x) => x.url().includes('tauri.localhost')));
+  let p = await jusqua('Fenêtre', async () => (await nav.pages()).find((x) => x.url().includes('tauri.localhost')));
   suivre(p, 'fenêtre');
   await jusqua('QR code', () => p.evaluate(() => !!document.querySelector('.qr svg')), 30000);
   mesures.ouverture_ms = Date.now() - debut;
@@ -139,6 +142,21 @@ try {
   await p.screenshot({ path: `${sortie}/09-reglages.png` });
   await clic('.fermer');
 
+  // Le PC redémarre (ou l'app se met à jour) : le téléphone se relie tout seul, sans nouveau code
+  const ancienne = app;
+  app = null;
+  ps(`taskkill /PID ${ancienne.pid} /T /F`);
+  verifier('coupure montrée sur le téléphone', await jusqua('Coupure', () => t.evaluate(() => document.body.classList.contains('coupe') && /Liaison perdue/.test(document.querySelector('#titre').textContent)), 20000));
+  const relance = Date.now();
+  ouvrir();
+  await jusqua('Relié après redémarrage', () => t.evaluate(() => !document.body.classList.contains('coupe') && document.querySelectorAll('.tuile').length > 9), 40000);
+  mesures.relie_apres_ms = Date.now() - relance;
+  const nav2 = await jusqua('Interface relancée', () => puppeteer.connect({ browserURL: `http://127.0.0.1:${PORT}`, defaultViewport: null }));
+  p = await jusqua('Fenêtre relancée', async () => (await nav2.pages()).find((x) => x.url().includes('tauri.localhost')));
+  suivre(p, 'fenêtre relancée');
+  await jusqua('Téléphone retrouvé', () => p.evaluate(() => !!document.querySelector('[data-oublier]')), 15000);
+  verifier('commande acceptée après redémarrage', (await agir({ action: 'bouton', id: 'nulle-part' })).message !== undefined);
+
   // Téléphone oublié sur le PC : il retombe sur l'écran du code
   await clic('[data-oublier]');
   await pause(200);
@@ -159,5 +177,5 @@ mesures.erreurs = erreurs;
 writeFileSync(`${sortie}/essai.json`, JSON.stringify(mesures, null, 1));
 console.log(JSON.stringify(mesures, null, 1));
 fini = true;
-app.kill();
+app?.kill();
 process.exit(erreurs.length ? 1 : 0);
