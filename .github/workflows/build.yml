@@ -67,7 +67,9 @@ jobs:
           node-version: 20
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo build -p noyau --example banc --manifest-path src-tauri/Cargo.toml
-      - run: npm install --no-save playwright@1 && npx playwright install --with-deps webkit
+      - run: npm install --no-save playwright@1
+      # Ce téléchargement s'est déjà figé 15 minutes : limité, et refait
+      - run: for i in 1 2 3; do timeout -k 10 240 npx playwright install --with-deps webkit && exit 0; echo "essai $i interrompu"; sleep 5; done; exit 1
       - run: node scripts/essai-webkit.mjs src-tauri/target/debug/examples/banc captures
       - uses: actions/upload-artifact@v4
         if: always()
