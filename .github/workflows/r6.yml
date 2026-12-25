@@ -1,0 +1,40 @@
+name: Avec le vrai R6 Cagoule (versions publiées)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ensemble:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save puppeteer-core@24
+      - name: Installe les deux apps et les ouvre ensemble
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          function Installer($depot, $nom, $exe) {
+            gh release download -R $depot -p '*setup.exe' -D $exe
+            Start-Process (Get-Item "$exe\*.exe").FullName -ArgumentList '/S' -Wait
+            $c = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$nom"
+            Write-Host "$nom $($c.DisplayVersion)"
+            [pscustomobject]@{ exe = (Join-Path $c.InstallLocation.Trim('"') "$exe.exe"); version = $c.DisplayVersion }
+          }
+          $d = Installer $env:GITHUB_REPOSITORY 'Deck Cagoule' 'deck-cagoule'
+          $r = Installer 'lucas-chvnn-info/r6-cagoule' 'R6 Cagoule' 'r6-cagoule'
+          node scripts/essai-r6.mjs $d.exe $r.exe $r.version captures
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-r6
+          path: captures
+          retention-days: 5
