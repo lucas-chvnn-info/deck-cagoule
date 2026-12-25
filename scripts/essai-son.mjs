@@ -41,7 +41,7 @@ const ok = await Promise.race([enTrain, new Promise((f) => setTimeout(() => f(fa
 console.log(ok ? 'Edge joue le morceau' : 'Edge ne joue rien');
 await new Promise((f) => setTimeout(f, 3000));
 // spawnSync gèlerait le petit serveur ci-dessus : Edge relit le morceau pendant les tests
-const tests = spawn('cargo', ['test', '--manifest-path', 'src-tauri/Cargo.toml', '-p', 'deck-cagoule', '--', '--ignored', '--nocapture', '--test-threads=1'], { stdio: 'inherit' });
+const tests = spawn('cargo', ['test', '--manifest-path', 'src-tauri/Cargo.toml', '-p', 'deck-cagoule', '--', '--ignored', '--nocapture', '--skip', 'parefeu', '--test-threads=1'], { stdio: 'inherit' });
 const code = await new Promise((f) => tests.on('exit', f));
 spawnSync('taskkill', ['/pid', String(edge.pid), '/t', '/f']);
 process.exit(ok ? code : 1);

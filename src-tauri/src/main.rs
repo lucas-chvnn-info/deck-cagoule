@@ -13,6 +13,7 @@ mod lumieres;
 mod maj;
 mod materiel;
 mod musique;
+mod parefeu;
 mod ping;
 mod secours;
 mod son;
@@ -312,6 +313,17 @@ fn reglage_garder(a: A, cle: String, actif: bool) -> Res<()> {
     }
 }
 
+/// « ok », « bloque » ou « public »
+#[tauri::command(async)]
+fn parefeu_lire() -> &'static str {
+    parefeu::lire()
+}
+
+#[tauri::command(async)]
+fn parefeu_autoriser() -> Res<()> {
+    parefeu::demander()
+}
+
 /// Paramètres de Windows, page du réseau : pour passer le Wi-Fi en « réseau privé »
 #[tauri::command(async)]
 fn ouvrir_reseau() {
@@ -330,6 +342,10 @@ async fn maj_installer(app: AppHandle) -> Res<bool> {
 }
 
 fn main() {
+    // Relancée en administrateur pour poser la règle du pare-feu, et rien d'autre
+    if std::env::args().nth(1).as_deref() == Some(parefeu::DEMANDE) {
+        std::process::exit(parefeu::autoriser().is_err() as i32);
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _dossier| fenetres::ouvrir(app)))
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -385,6 +401,8 @@ fn main() {
             reglages_lire,
             reglage_garder,
             ouvrir_reseau,
+            parefeu_lire,
+            parefeu_autoriser,
             maj_verifier,
             maj_installer,
         ])

@@ -17,7 +17,7 @@ Ton téléphone devient un deuxième écran de jeu : le tracker de Rainbow Six e
 ## Installer
 
 1. Sur le PC : télécharge `Deck.Cagoule_x.y.z_x64-setup.exe` dans la [dernière version](https://github.com/lucas-chvnn-info/deck-cagoule/releases/latest). Windows SmartScreen prévient que l'éditeur est inconnu (l'app n'est pas signée) : « Informations complémentaires » → « Exécuter quand même ».
-2. Accepte l'accès au réseau quand Windows le demande, pour les **réseaux privés**.
+2. Accepte l'accès au réseau quand Windows le demande, pour les **réseaux privés**. Si c'est refusé, l'app le voit et propose de l'autoriser, seulement pour elle et pour les appareils de ta maison.
 3. Sur le téléphone, relié au même Wi-Fi : vise le QR code affiché par l'app, puis Partager → « Sur l'écran d'accueil » (sur iOS 26, Partager est derrière le bouton « ··· » de Safari).
 
 Les mises à jour s'installent ensuite toutes seules.

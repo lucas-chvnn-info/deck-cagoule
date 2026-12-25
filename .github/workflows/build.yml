@@ -27,6 +27,8 @@ jobs:
       - run: npm test
       - name: Tests Rust (sur un vrai Windows)
         run: cargo test --workspace --manifest-path src-tauri/Cargo.toml -- --nocapture
+      - name: Règle du pare-feu (la machine de GitHub est jetable)
+        run: cargo test --manifest-path src-tauri/Cargo.toml -p deck-cagoule -- --ignored --nocapture parefeu
 
   # L'app s'ouvre pour de vrai, un « téléphone » s'associe et commande le PC ; tout est photographié
   essai:

@@ -1,6 +1,6 @@
 [package]
 name = "deck-cagoule"
-version = "1.1.0"
+version = "1.2.0"
 description = "L'iPhone en deuxième écran de jeu : tracker, clips, micro, volumes, musique"
 authors = ["Lucas Chavanne"]
 license = "MIT"
@@ -39,7 +39,7 @@ windows-sys = { version = "0.61", features = [
   "Win32_UI_WindowsAndMessaging",
 ] }
 # Son par application (Core Audio) et musique (contrôles multimédias de Windows)
-windows = { version = "0.61", features = ["Foundation", "Media_Control", "Storage_Streams", "Win32_Devices_FunctionDiscovery", "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_Shell_PropertiesSystem"] }
+windows = { version = "0.61", features = ["Foundation", "Media_Control", "Storage_Streams", "Win32_Devices_FunctionDiscovery", "Win32_Foundation", "Win32_Media_Audio", "Win32_NetworkManagement_WindowsFirewall", "Win32_System_Ole", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_Shell_PropertiesSystem"] }
 windows-core = "0.61"
 
 # Binaire le plus petit possible : il tourne en permanence en arrière-plan

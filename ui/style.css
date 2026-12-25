@@ -39,3 +39,4 @@ main { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; pa
 .etapes-suite { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .etapes-suite button { display: flex; align-items: center; gap: 10px; text-align: left; min-width: 0; padding: 9px 11px; } .etapes-suite .i { color: var(--clair); flex: none; } .etapes-suite span { display: grid; min-width: 0; } .etapes-suite b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .etapes-suite small { min-height: 18px; color: var(--clair); } .etapes-suite .actif { border-color: var(--accent); background: rgba(47, 111, 237, .2); }
 #feuille .champ ~ .pied { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 12px 22px 18px; background: var(--panneau); }
 * { scrollbar-width: thin; scrollbar-color: #494c53 transparent; }
+.alerte { display: grid; gap: 9px; justify-items: start; } .alerte button { padding: 6px 12px; }

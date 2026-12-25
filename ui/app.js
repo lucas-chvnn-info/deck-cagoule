@@ -16,6 +16,7 @@ function toast(texte, rate = false) {
 }
 
 // --- Téléphones ---
+let parefeu = 'ok', tour = 0;
 let etat = {}, invitation = null, boutons = [], avant = null, dernier = '';
 
 async function associer() {
@@ -39,9 +40,10 @@ function dessinerTelephones() {
     <ol class="etapes"><li><span>Même Wi-Fi que ce PC</span></li><li><span>Vise ce QR code avec l'appareil photo</span></li><li><span>Partager (dans « ··· » sur iOS 26), puis « Sur l'écran d'accueil »</span></li></ol>
     <small>Ou ouvre <b>http://${esc(invitation.adresse)}</b> et tape</small><div class="code">${esc(invitation.code)}</div><small data-reste>${minutes(reste)}</small><button data-fermer-association>Fermer</button></div>`;
   const html = `${etat.panne ? `<p class="alerte">${esc(etat.panne)}</p>` : etat.version && !etat.adresse ? '<p class="alerte">Ce PC n’est relié à aucun réseau.</p>' : ''}
+    ${{ bloque: `<div class="alerte">Windows bloque les téléphones.<button data-parefeu>Autoriser à la maison</button></div>`, public: `<div class="alerte">Windows croit que ce réseau est public : passe-le en « Réseau privé ».<button data-reseau>Ouvrir le réglage</button></div>` }[parefeu] || ''}
     ${qr || `<div class="tete" style="margin:0"><h2>Tes téléphones</h2></div>${l.map((t) => `<div class="tel">${icone('telephone')}<div><b>${esc(t.nom)}</b><small>${vuIlYA(t.vu)}</small></div><button data-oublier="${esc(t.id)}" title="Oublier ce téléphone" aria-label="Oublier ${esc(t.nom)}">${icone('poubelle')}</button></div>`).join('') || '<p class="discret">Aucun téléphone pour le moment.</p>'}
     <button class="principal" data-associer>Associer un téléphone</button>`}
-    <details class="aide"${dernier.includes('<details class="aide" open') ? ' open' : ''}><summary>Le téléphone ne trouve pas le PC ?</summary><p>Windows demande au premier lancement si l'app peut utiliser le réseau : il faut accepter pour les réseaux privés.</p><p>Le Wi-Fi ou le câble du PC doit être en « Réseau privé ».</p><button data-reseau>Réglages réseau de Windows</button></details>`;
+    <details class="aide"${dernier.includes('<details class="aide" open') ? ' open' : ''}><summary>Le téléphone ne trouve pas le PC ?</summary><p>Le Wi-Fi ou le câble du PC doit être en « Réseau privé ».</p><button data-reseau>Réglages réseau de Windows</button></details>`;
   const compare = html.replace(/data-reste>[^<]*/, '');
   if (compare !== dernier.replace(/data-reste>[^<]*/, '')) {
     const ouvert = $('#telephones details')?.open;
@@ -51,6 +53,8 @@ function dessinerTelephones() {
 }
 
 async function relire() {
+  // Lire le pare-feu coûte plus : toutes les 4 s, et jamais quand un téléphone est relié (la preuve que ça passe)
+  if (etat.regardent) parefeu = 'ok'; else if (tour++ % 4 === 0) parefeu = await invoke('parefeu_lire').catch(() => 'ok');
   etat = await invoke('etat_pc').catch(() => etat);
   const n = etat.regardent;
   $('#etat').innerHTML = n ? `<span class="vert">${n > 1 ? `${n} téléphones reliés` : 'Téléphone relié'}</span>` : 'Prêt, dans l’attente d’un téléphone';
@@ -198,6 +202,7 @@ document.addEventListener('click', async (e) => {
   else if (b.id === 'roue') reglages();
   else if ('associer' in d) associer();
   else if ('fermerAssociation' in d) fermerAssociation();
+  else if ('parefeu' in d) invoke('parefeu_autoriser').then(() => { tour = 0; }, (x) => toast(x, true));
   else if ('reseau' in d) invoke('ouvrir_reseau');
   else if (d.oublier) {
     if (!d.sur) { d.sur = '1'; b.style.color = 'var(--rouge)'; toast('Clique encore pour oublier ce téléphone'); setTimeout(() => { delete d.sur; b.style.color = ''; }, 3000); return; }
