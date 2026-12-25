@@ -1,0 +1,75 @@
+// Page des boutons. Leur liste vient du PC ; le téléphone ne connaît que leur numéro, leur nom et leur genre.
+import { icone } from './icones.js';
+import { esc } from './tracker.js';
+import { agir, toast, vibrer } from './app.js';
+
+/** État montré par un bouton : { actif, rouge, icone, sous } */
+export function apparence(b, e, maintenant = Date.now()) {
+  const son = e.son || {}, m = e.musique;
+  switch (b.genre) {
+    case 'micro': return { rouge: !!son.micro?.muet, icone: son.micro?.muet ? 'micro_coupe' : 'micro', sous: !son.micro ? 'Aucun micro' : son.micro.muet ? 'Coupé' : 'Ouvert' };
+    case 'son': return { rouge: !!son.muet, icone: son.muet ? 'muet' : 'son', sous: son.muet ? 'Coupé' : son.volume != null ? `${son.volume} %` : '' };
+    case 'appli_muette': { const a = son.applis?.find((x) => x.id === b.cible); return { rouge: !!a?.muet, eteint: !a, icone: b.icone, sous: !a ? 'Fermé' : a.muet ? 'Muet' : `${a.volume} %` }; }
+    case 'sortie': return { icone: b.icone, sous: son.sorties?.find((s) => s.id === son.sortie)?.nom || '' };
+    case 'pause': return { actif: !!m?.lecture, eteint: !m, icone: m?.lecture ? 'pause' : 'lecture', sous: m?.titre || '' };
+    case 'suivant': case 'precedent': return { eteint: !m, icone: b.icone, sous: '' };
+    case 'clip': { const c = e.r6?.clips; return { accent: true, eteint: !e.r6, icone: 'clip', sous: !e.r6 ? 'R6 Cagoule fermé' : c?.probleme ? 'Problème' : c?.enregistrement ? 'Prêt' : c?.actif ? 'Hors partie' : 'Clips éteints' }; }
+    case 'lumiere': { const l = e.lumieres?.[b.id]; return { actif: !!l?.allumee, eteint: !l, icone: b.icone, sous: !l ? 'Injoignable' : l.allumee ? 'Allumée' : 'Éteinte' }; }
+    case 'chrono': { const fin = chronos[b.id], r = fin ? Math.ceil((fin - maintenant) / 1000) : null; return { actif: !!fin, rouge: r != null && r <= 10, icone: b.icone, sous: r == null ? `${b.secondes || 45} s` : `${Math.max(0, r)} s` }; }
+    default: return { icone: b.icone, sous: '' };
+  }
+}
+
+const chronos = {};
+
+const tuile = (b) => `<button class="tuile" data-bouton="${esc(b.id)}"><span class="t-icone"></span><b>${esc(b.nom)}</b><small></small></button>`;
+
+export function deckHtml(e) {
+  const l = e.boutons;
+  if (!l) return '<div class="vide"><i class="points">···</i></div>';
+  if (!l.length) return '<div class="vide"><b>Aucun bouton</b><p>Choisis-les sur le PC, dans Deck Cagoule.</p></div>';
+  return `<div class="deck">${l.map(tuile).join('')}</div>`;
+}
+
+/** Sous le tracker : les 4 premiers boutons, pour ne pas changer de page en pleine partie */
+export const rapidesHtml = (e) => (e.boutons?.length ? `<div class="rapides">${e.boutons.slice(0, 4).map(tuile).join('')}</div>` : '');
+
+/** Met à jour les tuiles sans les refaire : un appui en cours n'est jamais perdu */
+export function majDeck(zone, e) {
+  for (const b of e.boutons || []) {
+    const t = zone.querySelector(`[data-bouton="${CSS.escape(b.id)}"]`);
+    if (!t) continue;
+    if (chronos[b.id] && Date.now() > chronos[b.id] + 1500) delete chronos[b.id];
+    const a = apparence(b, e), attente = t.classList.contains('attend') ? ' attend' : '';
+    const classe = `tuile${a.accent ? ' accent' : ''}${a.actif ? ' actif' : ''}${a.rouge ? ' rouge' : ''}${a.eteint ? ' eteint' : ''}${attente}`;
+    if (t.className !== classe) t.className = classe;
+    const i = t.firstElementChild, nom = a.icone || 'appli';
+    if (i.dataset.nom !== nom) { i.dataset.nom = nom; i.innerHTML = icone(nom); }
+    if (t.lastElementChild.textContent !== a.sous) t.lastElementChild.textContent = a.sous;
+  }
+}
+
+export function gereDeck(t, e) {
+  const b = e.boutons?.find((x) => x.id === t.dataset.bouton);
+  if (!b) return false;
+  vibrer();
+  if (b.genre === 'chrono') {
+    if (chronos[b.id]) delete chronos[b.id]; else chronos[b.id] = Date.now() + (b.secondes || 45) * 1000;
+    majDeck(t.closest('#page'), e);
+    return true;
+  }
+  if (b.genre === 'veille' && !t.dataset.sur) {
+    t.dataset.sur = '1';
+    toast('Touche encore pour mettre le PC en veille');
+    setTimeout(() => delete t.dataset.sur, 3000);
+    return true;
+  }
+  t.classList.add('attend');
+  agir({ action: 'bouton', id: b.id }, { muet: !['clip', 'capture', 'lancer', 'site'].includes(b.genre) }).then((ok) => {
+    t.classList.remove('attend');
+    if (!ok) return;
+    t.classList.add('fait');
+    setTimeout(() => t.classList.remove('fait'), 500);
+  });
+  return true;
+}

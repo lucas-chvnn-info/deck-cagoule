@@ -1,0 +1,107 @@
+// Réglages, boutons et téléphones associés, en JSON dans %APPDATA%\ch.lucas-chvnn.deck-cagoule.
+
+use noyau::appareils::Appareil;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+#[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct Bouton {
+    pub id: String,
+    /// clip, micro, son, sortie, appli_muette, pause, suivant, precedent, chrono, lancer, site, lumiere, verrouiller, veille
+    pub genre: String,
+    pub nom: String,
+    pub icone: String,
+    /// Programme à lancer, adresse d'un site, lumière, application à couper : reste sur le PC (sauf l'application)
+    pub cible: String,
+    pub secondes: u32,
+}
+
+pub const GENRES: [&str; 14] = ["clip", "micro", "son", "sortie", "appli_muette", "pause", "suivant", "precedent", "chrono", "lancer", "site", "lumiere", "verrouiller", "veille"];
+
+impl Bouton {
+    /// Ce que le téléphone a le droit d'en savoir
+    pub fn public(&self) -> Value {
+        json!({ "id": self.id, "genre": self.genre, "nom": self.nom, "icone": self.icone, "secondes": self.secondes, "cible": if self.genre == "appli_muette" { self.cible.as_str() } else { "" } })
+    }
+
+    pub fn valable(&self) -> bool {
+        let cible = match self.genre.as_str() {
+            "site" => self.cible.starts_with("https://") || self.cible.starts_with("http://"),
+            "lancer" | "lumiere" | "appli_muette" => !self.cible.is_empty(),
+            _ => true,
+        };
+        GENRES.contains(&self.genre.as_str()) && cible && !self.id.is_empty() && !self.nom.trim().is_empty() && self.nom.chars().count() <= 24 && self.cible.len() <= 600
+    }
+}
+
+fn boutons_de_depart() -> Vec<Bouton> {
+    [
+        ("clip", "Clip", "clip", ""),
+        ("micro", "Micro", "micro", ""),
+        ("appli_muette", "Discord", "discord", "discord.exe"),
+        ("pause", "Musique", "musique", ""),
+        ("suivant", "Suivant", "suivant", ""),
+        ("son", "Son", "son", ""),
+        ("sortie", "Sortie", "casque", ""),
+        ("chrono", "Chrono", "chrono", ""),
+        ("verrouiller", "Verrouiller", "verrou", ""),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, (genre, nom, icone, cible))| Bouton { id: format!("b{}", i + 1), genre: genre.into(), nom: nom.into(), icone: icone.into(), cible: cible.into(), secondes: 45 })
+    .collect()
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(default)]
+pub struct Donnees {
+    pub maj_auto: bool,
+    pub boutons: Vec<Bouton>,
+    pub telephones: Vec<Appareil>,
+    /// Adresse de Home Assistant ; son jeton est dans le coffre de Windows
+    pub maison: String,
+    /// Premier lancement déjà passé (démarrage avec Windows réglé une fois)
+    pub deja: bool,
+}
+
+impl Default for Donnees {
+    fn default() -> Self {
+        Self { maj_auto: true, boutons: boutons_de_depart(), telephones: vec![], maison: String::new(), deja: false }
+    }
+}
+
+pub struct Stockage {
+    dossier: PathBuf,
+    pub donnees: Mutex<Donnees>,
+}
+
+impl Stockage {
+    pub fn ouvrir(dossier: PathBuf) -> Self {
+        let _ = std::fs::create_dir_all(&dossier);
+        let donnees = crate::secours::lire_json(&dossier.join("config.json"));
+        Self { dossier, donnees: Mutex::new(donnees) }
+    }
+
+    pub fn sauver(&self) {
+        let d = self.donnees.lock().unwrap();
+        crate::secours::ecrire_json(&self.dossier.join("config.json"), &*d);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn boutons_valables_et_discrets() {
+        let l = boutons_de_depart();
+        assert!(l.iter().all(Bouton::valable));
+        let b = |genre: &str, cible: &str| Bouton { id: "x".into(), genre: genre.into(), nom: "Essai".into(), icone: "appli".into(), cible: cible.into(), secondes: 0 };
+        assert!(!b("site", "file:///c:/x").valable() && !b("site", "javascript:1").valable() && !b("lancer", "").valable() && !b("commande", "x").valable());
+        assert!(b("site", "https://exemple.ch").valable());
+        assert!(!b("lancer", r"C:\Secret\x.exe").public().to_string().contains("Secret"), "le chemin reste sur le PC");
+    }
+}

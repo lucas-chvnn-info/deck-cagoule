@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Deck Cagoule</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="" width="40" height="40">
+  <div><h1>Deck Cagoule</h1><small id="etat"></small></div>
+  <button id="roue" class="rond" aria-label="Réglages" title="Réglages"><svg class="i"><use href="#i-roue"/></svg></button>
+</header>
+<main>
+  <section id="telephones" class="carte"></section>
+  <section class="carte" id="zone-boutons">
+    <div class="tete"><h2>Tes boutons</h2><small>Glisse pour ranger, clique pour changer. Les 4 premiers restent sous le tracker.</small></div>
+    <div id="boutons"></div>
+  </section>
+</main>
+<div id="feuille" hidden><div class="voile"></div><section role="dialog" aria-modal="true"></section></div>
+<div id="toast" role="status"></div>
+<svg id="icones" width="0" height="0" aria-hidden="true"></svg>
+</body>
+</html>

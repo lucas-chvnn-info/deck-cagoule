@@ -1,0 +1,221 @@
+// Page du téléphone : association, onglets (jeu, deck, son, musique), réglages. Tout vient du direct du PC.
+import { Liaison, lireAncre, versLeNom } from './connexion.js';
+import { icone, poserIcones } from './icones.js';
+import { eveil } from './eveil.js';
+import { esc, ficheHtml, joueurs, trackerHtml } from './tracker.js';
+import { deckHtml, gereDeck, majDeck, rapidesHtml } from './deck.js';
+import { sonHtml, gereSon, majSon } from './son.js';
+import { gereMusique, majTemps, musiqueHtml } from './musique.js';
+import { accueilHtml } from './accueil.js';
+
+const $ = (q, d = document) => d.querySelector(q);
+const etat = {};
+poserIcones($('#icones'));
+
+// --- Réglages de ce téléphone ---
+const reglages = { page: 'deck', auto: true, eveil: true, vueR6: 'tracker' };
+try { Object.assign(reglages, JSON.parse(localStorage.getItem('deck-reglages') || '{}')); } catch { /* valeurs de départ */ }
+const garder = () => { try { localStorage.setItem('deck-reglages', JSON.stringify(reglages)); } catch { /* tant pis */ } };
+
+// --- Petits messages, et le tic du doigt ---
+let finToast;
+export function toast(texte, rate = false) {
+  if (!texte) return;
+  const t = $('#toast');
+  t.textContent = texte;
+  t.className = `visible${rate ? ' rate' : ''}`;
+  clearTimeout(finToast);
+  finToast = setTimeout(() => (t.className = ''), 2600);
+}
+// iPhone : pas de vibration pour les pages web, sauf le léger « tic » d'un interrupteur (iOS 17.4 et après)
+const tic = Object.assign(document.createElement('label'), { hidden: true, innerHTML: '<input type="checkbox" switch>' });
+document.body.append(tic);
+export function vibrer() {
+  if (navigator.vibrate) navigator.vibrate(12); else tic.click();
+}
+
+const liaison = new Liaison({
+  surEtat: (e, cles) => { Object.assign(etat, e); recu(cles); },
+  surLien: (relie) => { document.body.classList.toggle('coupe', !relie); if (!relie && !Object.keys(etat).length) dessiner(); titre(); },
+  surOubli: () => { for (const k of Object.keys(etat)) delete etat[k]; fermerFeuille(); ecranAssocier("Ce téléphone n'est plus associé. Tape un nouveau code."); },
+});
+
+export async function agir(action, { muet = false } = {}) {
+  const r = await liaison.agir(action);
+  if (!r.ok || !muet) toast(r.message, !r.ok);
+  return r.ok;
+}
+
+// --- Pages ---
+const PAGES = {
+  jeu: { nom: 'Jeu', icone: 'jeu', sections: ['jeu', 'r6', 'tableau', 'materiel', 'pc', 'boutons'], html: () => (joueurs(etat.tableau) ? trackerHtml(etat.tableau, reglages.vueR6) + rapidesHtml(etat) : accueilHtml(etat)), maj: () => majRapides() },
+  deck: { nom: 'Deck', icone: 'deck', sections: ['boutons'], html: () => deckHtml(etat), maj: () => majDeck($('#page'), etat) },
+  son: { nom: 'Son', icone: 'son', sections: [], html: () => sonHtml(etat), maj: () => majSon($('#page'), etat) },
+  musique: { nom: 'Musique', icone: 'musique', sections: ['musique', 'pochette'], html: () => musiqueHtml(etat), maj: () => majTemps($('#page'), etat, Date.now() - liaison.decalage) },
+};
+const majRapides = () => majDeck($('#page'), etat);
+let page = PAGES[reglages.page] ? reglages.page : 'deck';
+
+function dessiner() {
+  const p = PAGES[page], zone = $('#page'), haut = zone.scrollTop;
+  const html = document.body.classList.contains('coupe') && !Object.keys(etat).length ? '<div class="vide"><b>PC introuvable</b><p>Allume le PC, ouvre Deck Cagoule, et vérifie que le téléphone est sur le même Wi-Fi.</p></div>' : p.html();
+  if (zone.dataset.page !== page || dernier !== html) {
+    zone.innerHTML = dernier = html;
+    zone.classList.toggle('arrive', zone.dataset.page !== page);
+    zone.dataset.page = page;
+    zone.scrollTop = haut;
+  }
+  p.maj?.();
+}
+let dernier = '';
+
+function changer(nom, garde = true) {
+  if (nom === page) return;
+  page = nom;
+  if (garde) { reglages.page = nom; garder(); }
+  $('#page').scrollTop = 0;
+  onglets();
+  dessiner();
+  titre();
+}
+
+function onglets() {
+  $('#onglets').innerHTML = Object.entries(PAGES).map(([k, p]) => `<button data-page="${k}" class="${k === page ? 'actif' : ''}"${k === page ? ' aria-current="page"' : ''}>${icone(p.icone)}<span>${p.nom}</span></button>`).join('');
+}
+
+function titre() {
+  const relie = !document.body.classList.contains('coupe'), jeu = etat.jeu?.nom || etat.r6?.jeu?.nom;
+  $('#titre').innerHTML = `<i class="voyant"></i><b>${!relie ? 'Liaison perdue…' : esc(jeu || etat.pc?.nom || 'Deck Cagoule')}</b>`;
+}
+
+let enJeu = null, nouvellePartie = '';
+function recu(cles) {
+  document.body.classList.remove('attente');
+  const jeu = etat.jeu?.nom || etat.r6?.jeu?.nom || null, r6 = !!(etat.jeu?.r6 || etat.r6?.jeu?.r6), lui = etat.tableau?.manches?.at?.(-1)?.partie || etat.tableau?.lobby?.partie || '';
+  // La page suit le jeu : le tracker dès que R6 a une partie, le deck quand le jeu se ferme. Jamais deux fois pour la même partie.
+  if (reglages.auto) {
+    if (r6 && lui && lui !== nouvellePartie) changer('jeu', false);
+    else if (enJeu && !jeu && page === 'jeu') changer('deck', false);
+  }
+  nouvellePartie = lui;
+  enJeu = jeu;
+  titre();
+  const p = PAGES[page];
+  if (cles.some((c) => p.sections.includes(c))) dessiner(); else p.maj?.();
+  if (feuille === 'joueur' && cles.includes('tableau')) montrerJoueur(choisi);
+}
+
+// --- Feuille du bas : fiche d'un joueur, réglages ---
+let feuille = '', choisi = '';
+function ouvrirFeuille(nom, html) {
+  const f = $('#feuille'), s = $('section', f), haut = feuille === nom ? s.scrollTop : 0;
+  feuille = nom;
+  s.innerHTML = `<button class="fermer" aria-label="Fermer">${icone('fermer')}</button>${html}`;
+  f.hidden = false;
+  s.scrollTop = haut;
+}
+function fermerFeuille() { feuille = ''; $('#feuille').hidden = true; }
+
+function montrerJoueur(pseudo) {
+  choisi = pseudo;
+  const h = ficheHtml(etat.tableau, pseudo);
+  if (h) ouvrirFeuille('joueur', h); else fermerFeuille();
+}
+
+function montrerReglages() {
+  const oui = (cle, nom, aide) => `<label class="reglage"><span><b>${nom}</b><small>${aide}</small></span><input type="checkbox" data-reglage="${cle}"${reglages[cle] ? ' checked' : ''}></label>`;
+  ouvrirFeuille('reglages', `<h2>Réglages</h2>${oui('eveil', "Garder l'écran allumé", 'Branche le téléphone : la batterie descend plus vite.')}${oui('auto', 'Suivre le jeu', 'Le tracker s’ouvre tout seul en partie.')}
+    <p class="discret">${esc(etat.pc?.nom || 'PC')} · version ${esc(etat.pc?.version || '?')}</p><button class="danger" data-partir>Oublier ce PC</button>`);
+}
+
+// --- Touchers ---
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button, [data-fermer], .voile');
+  if (!b) return;
+  if (b.matches('.voile, .fermer')) return fermerFeuille();
+  if (b.id === 'roue') return montrerReglages();
+  if (b.id === 'in-passer') return demarrer();
+  if (b.dataset.page) { vibrer(); return changer(b.dataset.page); }
+  if (b.dataset.vueR6) { reglages.vueR6 = b.dataset.vueR6; garder(); return dessiner(); }
+  if (b.dataset.joueur) return montrerJoueur(b.dataset.joueur);
+  if ('partir' in b.dataset) {
+    if (b.dataset.sur) return liaison.partir();
+    b.dataset.sur = '1';
+    b.textContent = 'Toucher encore pour confirmer';
+    return;
+  }
+  gereDeck(b, etat) || gereSon(b, etat) || gereMusique(b, etat);
+});
+document.addEventListener('change', (e) => {
+  const cle = e.target.dataset?.reglage;
+  if (!cle) return;
+  reglages[cle] = e.target.checked;
+  garder();
+  if (cle === 'eveil') eveil(reglages.eveil);
+});
+document.addEventListener('avancer', (e) => { if (etat.musique?.duree) agir({ action: 'avancer', a: Math.floor(e.detail * etat.musique.duree) }, { muet: true }); });
+// Pas de zoom au double toucher ni en pinçant : c'est une télécommande
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault());
+
+// --- Association ---
+const seul = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const nomTel = () => (/iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Navigateur');
+
+function ecranAssocier(texte) {
+  document.body.classList.remove('attente');
+  $('#app').hidden = $('#installer').hidden = true;
+  $('#associer').hidden = false;
+  if (texte) $('#as-texte').textContent = texte;
+  $('#as-code').value = '';
+}
+
+async function associer(code) {
+  $('#as-erreur').textContent = '';
+  $('#as-code').disabled = true;
+  try {
+    const v = await liaison.associer(code, nomTel());
+    if (await versLeNom(v.nom_pc, v.jeton)) return;
+    apresAssociation();
+  } catch (e) {
+    ecranAssocier();
+    $('#as-erreur').textContent = e instanceof TypeError ? 'Le PC ne répond pas.' : e.message;
+  } finally {
+    $('#as-code').disabled = false;
+  }
+}
+
+function apresAssociation() {
+  try { localStorage.setItem('deck-installer', '1'); } catch { /* rien */ }
+  if (seul() || !/iPhone|iPad/.test(navigator.userAgent)) return demarrer();
+  document.body.classList.remove('attente');
+  $('#associer').hidden = true;
+  $('#installer').hidden = false;
+}
+
+$('#as-code').addEventListener('input', (e) => {
+  e.target.value = e.target.value.replace(/\D/g, '');
+  if (e.target.value.length === 6) associer(e.target.value);
+});
+$('#as-form').addEventListener('submit', (e) => e.preventDefault());
+
+function demarrer() {
+  $('#associer').hidden = $('#installer').hidden = true;
+  $('#app').hidden = false;
+  onglets();
+  titre();
+  if (Object.keys(etat).length) dessiner();
+  eveil(reglages.eveil);
+  liaison.suivre();
+}
+
+setInterval(() => { if (document.hidden) return; if (page === 'jeu') { if (!joueurs(etat.tableau)) dessiner(); else majRapides(); } else PAGES[page].maj?.(); }, 1000);
+
+const { invitation, jeton } = lireAncre(location.hash);
+if (invitation) associer(invitation);
+else if (liaison.charger()) {
+  // Première ouverture dans Safari après le passage au nom du PC : montrer comment ajouter l'icône
+  let vu = '1';
+  try { vu = localStorage.getItem('deck-installer'); } catch { /* rien */ }
+  if (jeton && !vu) apresAssociation(); else demarrer();
+} else ecranAssocier();

@@ -1,0 +1,37 @@
+// Genres de boutons et petits calculs de la fenêtre du PC. Rien d'affiché ici.
+
+/** `cible` : ce qu'il faut choisir ; `fixe` : l'icône change toute seule sur le téléphone */
+export const GENRES = {
+  clip: { nom: 'Clip', icone: 'clip', fixe: true, aide: 'Garde le dernier moment, avec R6 Cagoule.' },
+  micro: { nom: 'Micro', icone: 'micro', fixe: true, aide: 'Coupe le micro pour tout le PC : Discord et le jeu.' },
+  appli_muette: { nom: 'Couper une application', court: 'Muet', icone: 'discord', cible: 'Application', aide: 'Discord ou un jeu en silence, sans toucher au reste.' },
+  son: { nom: 'Son du PC', court: 'Son', icone: 'son', fixe: true, aide: 'Coupe et remet tout le son.' },
+  sortie: { nom: 'Casque ou enceintes', court: 'Sortie', icone: 'casque', aide: 'Passe à la sortie de son suivante.' },
+  pause: { nom: 'Lecture et pause', court: 'Musique', icone: 'musique', fixe: true, aide: 'Spotify, YouTube, et tout ce que Windows sait commander.' },
+  suivant: { nom: 'Morceau suivant', court: 'Suivant', icone: 'suivant', aide: 'Passe au morceau suivant.' },
+  precedent: { nom: 'Morceau précédent', court: 'Précédent', icone: 'precedent', aide: 'Revient au morceau d’avant.' },
+  lumiere: { nom: 'Lumière', icone: 'lumiere', cible: 'Lumière, prise ou scène', aide: 'Allume et éteint avec Home Assistant.' },
+  lancer: { nom: 'Ouvrir un programme', court: 'Programme', icone: 'appli', cible: 'Programme', aide: 'Un programme du menu Démarrer ou du bureau.' },
+  site: { nom: 'Ouvrir un site', court: 'Site', icone: 'site', cible: 'Adresse', aide: 'S’ouvre dans le navigateur du PC.' },
+  chrono: { nom: 'Compte à rebours', court: 'Chrono', icone: 'chrono', aide: 'Part sur le téléphone au toucher.' },
+  verrouiller: { nom: 'Verrouiller le PC', court: 'Verrouiller', icone: 'verrou', aide: 'Comme Windows + L.' },
+  veille: { nom: 'Mettre en veille', court: 'Veille', icone: 'veille', aide: 'Demande un deuxième toucher.' },
+};
+
+/** Remet les boutons dans l'ordre des numéros donnés ; un numéro oublié reste à la fin */
+export const deplacer = (l, ids) => [...l].sort((a, b) => ((ids.indexOf(a.id) + 1) || 999) - ((ids.indexOf(b.id) + 1) || 999));
+
+export function nouveauNumero(l) {
+  const pris = new Set(l.map((b) => b.id));
+  for (let n = 1; ; n++) if (!pris.has(`b${n}`)) return `b${n}`;
+}
+
+export const minutes = (s) => (s == null ? '' : `Valable encore ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+
+export function vuIlYA(t, maintenant = Date.now() / 1000) {
+  const s = Math.max(0, maintenant - t);
+  if (s < 90) return 'Vu à l’instant';
+  if (s < 3600) return `Vu il y a ${Math.round(s / 60)} min`;
+  if (s < 86400) return `Vu il y a ${Math.round(s / 3600)} h`;
+  return `Vu le ${new Date(t * 1000).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long' })}`;
+}

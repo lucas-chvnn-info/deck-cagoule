@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+// Ce que la page trouve dans un navigateur, au plus court
+const bidon = () => new Proxy(function () {}, { get: (_, c) => (c === Symbol.toPrimitive ? () => '' : c === 'then' ? undefined : bidon()), apply: () => bidon(), set: () => true });
+globalThis.document = bidon(); globalThis.addEventListener = () => {};
+const { readFile } = await import('node:fs/promises');
+for (const f of ['rangs', 'operateurs']) (0, eval)(`${await readFile(new URL(`../ui/r6/${f}.js`, import.meta.url), 'utf8')};Object.assign(globalThis, ${f === 'rangs' ? '{ logoRang, logoPlace, texteLegende }' : '{ icone }'})`);
+const { attente, lignes, lireAncre } = await import('../ui/tel/connexion.js');
+const { cumul, ficheHtml, joueurs, kdMoyen, partie, trackerHtml } = await import('../ui/tel/tracker.js');
+const { accueilHtml, tempsJeu } = await import('../ui/tel/accueil.js');
+
+const j = (pseudo, equipe, plus = {}) => ({ pseudo, profil: `P-${pseudo}`, equipe, operateur: 'Ash', arme: 'G36C', kills: 1, mort: false, assists: 0, inflige: 50, partie: null, ...plus });
+const stat = (kills, morts) => ({ saison: 44, rang: 20, pic_saison: 22, kills, morts, victoires: 10, defaites: 10, abandons: 0, points: 2000, niveau: 200 });
+const tableau = (plus = {}) => ({
+  manches: [1, 2].map((manche) => ({ partie: 'p', manche, nous: 1, eux: manche - 1, attaque: true, mode: 'flex', map: 'Banque', moi: 'Moi', coups: [{ tireur: 'Lui', victime: 'Moi', degats: 90, final: true }], joueurs: [j('Moi', 1), j('Lui', 0, { mort: true }), j('<b>x', 0)] })),
+  rencontres: {}, ubisoft: { Moi: stat(100, 100), Lui: stat(300, 200), '<b>x': null }, ubisoft_connecte: true, saisons: { 'p-lui': [stat(300, 200), { ...stat(100, 200), saison: 43 }] }, agents: {}, lobby: null, ...plus,
+});
+
+test('ancre de l’adresse : invitation ou jeton, rien d’autre', () => {
+  const x = 'ab'.repeat(16);
+  assert.deepEqual(lireAncre(`#a=${x}`), { invitation: x });
+  assert.deepEqual(lireAncre(`#k=${x}${x}`), { jeton: x + x });
+  for (const h of ['', '#', '#k=', '#k=zz', `#z=${x}`, `#k=${x}<script>`]) assert.deepEqual(lireAncre(h), {}, h);
+});
+
+test('le direct arrive en morceaux coupés n’importe où', () => {
+  let [m, r] = lignes('', '   \n{"a":1}\n{"b"');
+  assert.deepEqual([m, r], [[{ a: 1 }], '{"b"']);
+  [m, r] = lignes(r, ':2}\n\n');
+  assert.deepEqual([m, r], [[{ b: 2 }], '']);
+  assert.ok(attente(0) < 500 && attente(50) === 5000);
+});
+
+test('tracker : équipes, chiffres et textes sûrs', () => {
+  const p = joueurs(tableau());
+  assert.equal(p.liste.find((x) => x.pseudo === 'Lui').kd, 1.5);
+  assert.deepEqual(p.liste.map((x) => x.ami), [true, false, false]);
+  assert.deepEqual(cumul(partie(tableau())).Lui, { k: 2, d: 2, a: 0, degats: 100 });
+  const h = trackerHtml(tableau());
+  assert.ok(h.includes('&lt;b&gt;x') && !h.includes('<b>x'), 'un pseudo ne devient jamais du HTML');
+  assert.ok(h.includes('Manche 3') && h.includes('attaque'));
+  const f = ficheHtml(tableau(), 'Lui');
+  assert.ok(f.includes('il t\'a tué <b>2×</b>') && f.includes('Vital Signal') && f.includes('Split Fire'));
+  assert.equal(ficheHtml(tableau(), 'Parti'), '');
+});
+
+test('tracker : début de partie, rien, tracker éteint', () => {
+  assert.equal(joueurs(null), null);
+  assert.equal(joueurs({ manches: [], lobby: null }), null);
+  const lobby = { partie: 'p', mode: 'flex', map: 'Banque', moi: 'Moi', joueurs: [{ pseudo: 'Moi', profil: 'a', equipe: 0, operateur: null }, { pseudo: 'Lui', profil: 'b', equipe: 1, operateur: null }] };
+  assert.equal((trackerHtml(tableau({ manches: [], lobby })).match(/data-joueur/g) || []).length, 2);
+  assert.ok(ficheHtml(tableau({ ubisoft: {}, ubisoft_connecte: false, saisons: undefined, agents: undefined }), 'Lui').includes('réglages de R6 Cagoule'));
+  assert.equal(kdMoyen([{ kd: 1 }, { kd: 2 }, { kd: null }]), null);
+  assert.equal(kdMoyen([{ kd: 1 }, { kd: 2 }, { kd: 3 }]), 2);
+});
+
+test('accueil : heure, jeu en cours, état du PC', () => {
+  assert.equal(tempsJeu(20), 'à l\'instant');
+  assert.equal(tempsJeu(3700), '1 h 01');
+  const h = accueilHtml({ jeu: { nom: 'Jeu <x>', r6: true, depuis: 0 }, materiel: { cpu: 20, gpu: null, ram: 50 } }, new Date(2026, 0, 5, 9, 4));
+  assert.ok(h.includes('09:04') && h.includes('Jeu &lt;x&gt;') && h.includes('Ouvre R6 Cagoule') && !h.includes('Carte'));
+});

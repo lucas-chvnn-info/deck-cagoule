@@ -1,0 +1,83 @@
+name: Tests et version Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm test
+      - name: Tests Rust (sur un vrai Windows)
+        run: cargo test --workspace --manifest-path src-tauri/Cargo.toml -- --nocapture
+
+  # L'app s'ouvre pour de vrai, un « téléphone » s'associe et commande le PC ; tout est photographié
+  essai:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm install --no-save puppeteer-core@23
+      - run: cargo build --manifest-path src-tauri/Cargo.toml
+      - name: Ouverture de l'app et association d'un téléphone
+        run: node scripts/essai-windows.mjs src-tauri/target/debug/deck-cagoule.exe captures
+        timeout-minutes: 8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-windows
+          path: captures
+          retention-days: 5
+
+  version:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [tests, essai]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Deck Cagoule ${{ github.ref_name }}
+          releaseBody: Télécharge le fichier « Deck Cagoule_…_x64-setup.exe » ci-dessous. Les versions suivantes s'installent toutes seules.
+          releaseDraft: false
+          prerelease: false
