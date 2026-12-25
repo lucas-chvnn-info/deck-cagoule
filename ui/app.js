@@ -8,11 +8,11 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 poserIcones($('#icones'));
 
 let finToast;
-function toast(texte, rate = false) {
+function toast(texte, rate = false, duree = 3200) {
   $('#toast').textContent = texte;
   $('#toast').className = `visible${rate ? ' rate' : ''}`;
   clearTimeout(finToast);
-  finToast = setTimeout(() => ($('#toast').className = ''), 3200);
+  finToast = setTimeout(() => ($('#toast').className = ''), duree);
 }
 
 // --- Téléphones ---
@@ -231,7 +231,19 @@ document.addEventListener('click', async (e) => {
     $('#seul').hidden = !peutSeul(edite);
     dessinerCibles();
   } else if ('garder' in d) validerBouton();
-  else if ('supprimer' in d) { if (await garder(boutons.filter((x) => x.id !== edite.id))) fermer(); }
+  else if ('supprimer' in d) {
+    const avant = boutons, nom = edite.nom;
+    if (await garder(boutons.filter((x) => x.id !== edite.id))) {
+      fermer();
+      toast(`${nom} supprimé`, false, 7000);
+      const a = Object.assign(document.createElement('button'), { textContent: 'Annuler' });
+      // Seulement si rien d'autre n'a changé depuis : sinon l'annulation écraserait le reste
+      const apres = boutons;
+      a.onclick = () => { if (boutons === apres) garder(avant); $('#toast').className = ''; };
+      $('#toast').append(a);
+      $('#toast').classList.add('agir');
+    }
+  }
   else if ('maison' in d) {
     b.disabled = true;
     try {
