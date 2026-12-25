@@ -62,7 +62,8 @@ try {
   await pause(1500);
   photo('01-installer');
   mesures.agent = await js('return navigator.userAgent');
-  if (await js("return !document.querySelector('#installer').hidden")) await toucher('#in-passer');
+  // La bulle de bienvenue de Safari avale les premiers touchers
+  for (let i = 0; i < 5 && await js("return !document.querySelector('#installer').hidden"); i++) { await toucher('#in-passer'); await pause(1500); }
   await jusqua('deck affiché', "return document.querySelectorAll('.tuile').length === 12");
   verifier('le direct arrive dans Safari', await js("return !document.body.classList.contains('coupe') && document.querySelector('#ping').textContent === '14 ms'"));
   photo('02-deck');
