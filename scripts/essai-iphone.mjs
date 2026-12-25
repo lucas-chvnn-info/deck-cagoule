@@ -49,10 +49,16 @@ async function jusqua(quoi, script, ms = 25000) {
   verifier(quoi, false);
   return null;
 }
-/** Un vrai toucher du doigt au milieu de l'élément */
-async function toucher(q) {
-  const e = Object.values(await wd('POST', '/element', { using: 'css selector', value: q }))[0];
+const trouver = async (q) => Object.values(await wd('POST', '/element', { using: 'css selector', value: q }))[0];
+/** Toucher au milieu de l'élément, par le pilote de Safari */
+const toucher = async (q) => wd('POST', `/element/${await trouver(q)}/click`);
+/** Le même geste, décrit à la main : dit quels événements la page reçoit */
+async function geste(q) {
+  const e = await trouver(q);
+  await js("window.recus = []; for (const n of ['touchstart', 'pointerdown', 'pointerup', 'pointercancel', 'touchend', 'click']) document.addEventListener(n, (x) => recus.push(`${n} ${x.target.id || x.target.tagName}`), true)");
   await wd('POST', '/actions', { actions: [{ type: 'pointer', id: 'doigt', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, origin: { 'element-6066-11e4-a52e-4f735466cecf': e }, x: 0, y: 0 }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 60 }, { type: 'pointerUp', button: 0 }] }] });
+  await pause(800);
+  return js('return window.recus');
 }
 
 try {
@@ -73,6 +79,7 @@ try {
   await pause(1500);
   photo('01-installer');
   mesures.agent = await js('return navigator.userAgent');
+  mesures.geste = await geste('#in-passer');
   // La bulle de bienvenue de Safari avale les premiers touchers
   for (let i = 0; i < 5 && await js("return !document.querySelector('#installer').hidden"); i++) { await toucher('#in-passer'); await pause(1500); }
   await jusqua('deck affiché', "return document.querySelectorAll('.tuile').length === 12");
@@ -109,7 +116,7 @@ try {
 }
 try { if (session) await wd('DELETE', ''); } catch { /* fini de toute façon */ }
 // Sans pilote : la page ouverte comme par l'appareil photo, puis la barre d'accueil
-try { banc.stdin.write('code\n'); await pause(500); simctl('openurl', tel.udid, invitation()); await pause(9000); photo('07-safari-normal'); } catch (e) { console.log(e.message); }
+try { const avant = dit.length; banc.stdin.write('code\n'); while (dit.length === avant) await pause(100); await pause(200); simctl('openurl', tel.udid, invitation()); await pause(9000); photo('07-safari-normal'); } catch (e) { console.log(e.message); }
 mesures.rates = rates;
 writeFileSync(`${sortie}/essai.json`, JSON.stringify(mesures, null, 1));
 console.log(JSON.stringify(mesures, null, 1));
