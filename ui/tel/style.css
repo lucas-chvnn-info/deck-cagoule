@@ -131,3 +131,5 @@ em.jaune { color: #f5d36c; } em.orange { color: var(--orange); } em.grise { colo
 .tuile.volume.rouge::before { background: var(--rouge); }
 .tuile.regle::before { height: 100%; background: var(--accent); } .tuile.regle > * { visibility: hidden; }
 .tuile.regle::after { content: attr(data-v) ' %'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 700; color: #fff; }
+/* Couleur choisie sur le PC ; l'état (coupé, clip) passe avant */
+.tuile[data-c=vert]:not(.rouge, .accent) .i { color: #3ddc84; } .tuile[data-c=jaune]:not(.rouge, .accent) .i { color: #f5d36c; } .tuile[data-c=orange]:not(.rouge, .accent) .i { color: #ff9f43; } .tuile[data-c=rose]:not(.rouge, .accent) .i { color: #ff7ac6; } .tuile[data-c=violet]:not(.rouge, .accent) .i { color: #a78bfa; }

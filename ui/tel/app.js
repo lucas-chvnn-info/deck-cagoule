@@ -8,7 +8,7 @@ import { sonHtml, gereSon, majSon } from './son.js';
 import { gereMusique, majTemps, musiqueHtml } from './musique.js';
 import { doitDormir, place as placeVeille, veilleHtml } from './veille.js';
 import { noterPartie, sessionHtml, sessionLigne } from './session.js';
-import { clipNeuf, ping } from './visibles.js';
+import { clipNeuf, ping, volumeDe } from './visibles.js';
 import { accueilHtml, courbeHtml, noter } from './accueil.js';
 
 const $ = (q, d = document) => d.querySelector(q);
@@ -99,6 +99,15 @@ let session = [];
 try { session = JSON.parse(localStorage.getItem('deck-session') || '[]'); } catch { /* repart de zéro */ }
 if (!Array.isArray(session)) session = [];
 
+// Le glissement sur une tuile ne se devine pas : dit une seule fois, quand le deck est là
+function astuce() {
+  if (page !== 'deck' || $('#app').hidden || !$('.tuile.volume') || localStorage.getItem('deck-astuce')) return;
+  const b = etat.boutons?.find((x) => volumeDe(x, etat));
+  if (!b) return;
+  localStorage.setItem('deck-astuce', '1');
+  toast(`Glisse le doigt sur ${b.nom} pour régler son volume`);
+}
+
 let enJeu = null, nouvellePartie = '', dernierClip, dernierSeul;
 function recu(cles) {
   document.body.classList.remove('attente');
@@ -125,6 +134,7 @@ function recu(cles) {
   titre();
   const p = PAGES[page];
   if (cles.some((c) => p.sections.includes(c))) dessiner(); else p.maj?.();
+  try { astuce(); } catch { /* sans mémoire, pas d'astuce */ }
   if (feuille === 'joueur' && cles.includes('tableau')) montrerJoueur(choisi);
   if (feuille === 'courbe' && cles.includes('materiel')) montrerCourbe(choisi);
 }

@@ -1,6 +1,6 @@
 // Fenêtre du PC : associer un téléphone, choisir ses boutons, réglages.
 import { icone, NOMS, poserIcones } from './tel/icones.js';
-import { ETAPES, GENRES, QUAND, SEUL, peutSeul, cliquerEtape, lireSuite, deplacer, minutes, nouveauNumero, vuIlYA } from './boutons.js';
+import { ETAPES, GENRES, QUAND, COULEURS, SEUL, peutSeul, cliquerEtape, lireSuite, deplacer, minutes, nouveauNumero, vuIlYA } from './boutons.js';
 
 const { invoke } = window.__TAURI__.core;
 const $ = (q, d = document) => d.querySelector(q);
@@ -71,7 +71,7 @@ async function relire() {
 
 // --- Boutons ---
 function dessinerBoutons() {
-  $('#boutons').innerHTML = boutons.map((b) => `<button class="tuile ${b.genre === 'clip' ? 'clip' : ''}" data-id="${esc(b.id)}" title="${esc(GENRES[b.genre]?.nom || '')}">${icone(b.icone)}<b>${esc(b.nom)}</b>${b.quand ? `<i class="quand">${QUAND[b.quand]}</i>` : ''}</button>`).join('') + `<button class="tuile plus" data-ajouter>${icone('plus')}<b>Ajouter</b></button>`;
+  $('#boutons').innerHTML = boutons.map((b) => `<button class="tuile ${b.genre === 'clip' ? 'clip' : ''}"${b.couleur ? ` data-c="${esc(b.couleur)}"` : ''} data-id="${esc(b.id)}" title="${esc(GENRES[b.genre]?.nom || '')}">${icone(b.icone)}<b>${esc(b.nom)}</b>${b.quand ? `<i class="quand">${QUAND[b.quand]}</i>` : ''}</button>`).join('') + `<button class="tuile plus" data-ajouter>${icone('plus')}<b>Ajouter</b></button>`;
 }
 
 async function garder(l) {
@@ -143,6 +143,7 @@ function editer(b, neuf = false) {
     ${b.genre === 'niveau' ? `<label class="champ"><span>Volume : <b id="val">${b.valeur ?? 30}</b> %</span><input id="valeur" type="range" min="0" max="100" value="${b.valeur ?? 30}"></label>` : ''}
     <label class="champ"><span>Nom</span><input id="nom" maxlength="24" value="${esc(b.nom)}"></label>
     ${g.fixe ? '' : `<div class="champ"><span>Icône</span><div class="choix-icones">${NOMS.filter((n) => !['roue', 'plus', 'fermer', 'haut', 'bas', 'partager', 'poubelle', 'micro_coupe', 'muet'].includes(n)).map((n) => `<button data-icone="${n}" class="${n === b.icone ? 'actif' : ''}" aria-label="${n}">${icone(n)}</button>`).join('')}</div></div>`}
+    ${b.genre === 'clip' ? '' : `<div class="champ"><span>Couleur</span><div class="couleurs">${Object.entries(COULEURS).map(([k, n]) => `<button data-couleur="${k}" class="${k === (b.couleur || '') ? 'actif' : ''}" aria-label="${n}" title="${n}"><i class="c-${k}"></i></button>`).join('')}</div></div>`}
     <div class="champ"><span>Montrer</span><div class="choix">${Object.entries(QUAND).map(([k, n]) => `<button data-quand="${k}" class="${k === (b.quand || '') ? 'actif' : ''}">${n}</button>`).join('')}</div></div>
     <div class="champ" id="seul"${peutSeul(b) ? '' : ' hidden'}><span>Tout seul</span><div class="choix">${Object.entries(SEUL).map(([k, n]) => `<button data-seul="${k}" class="${k === (b.seul || '') ? 'actif' : ''}">${n}</button>`).join('')}</div></div>
     <div class="pied">${neuf ? '' : '<button class="danger" data-supprimer>Supprimer</button>'}<button class="principal" data-garder>${neuf ? 'Ajouter' : 'Garder'}</button></div>`);
@@ -220,6 +221,7 @@ document.addEventListener('click', async (e) => {
   else if (d.etape && edite) { edite.cible = cliquerEtape(edite.cible, boutons.find((x) => x.id === d.etape)); dessinerSuite(); }
   else if ('quand' in d && edite) { edite.quand = d.quand; for (const x of b.parentElement.children) x.classList.toggle('actif', x === b); }
   else if ('seul' in d && edite) { edite.seul = d.seul; for (const x of b.parentElement.children) x.classList.toggle('actif', x === b); }
+  else if ('couleur' in d && edite) { edite.couleur = d.couleur; for (const x of b.parentElement.children) x.classList.toggle('actif', x === b); }
   else if (d.icone && edite) { edite.icone = d.icone; for (const x of b.parentElement.children) x.classList.toggle('actif', x === b); }
   else if (d.cible) {
     const c = choixCible[d.cible], g = GENRES[edite.genre], nomDe = (x) => (x?.id ? x.nom : g.court || g.nom), ancien = nomDe(choixCible.find((x) => x.id === edite.cible));

@@ -36,6 +36,11 @@ fn main() {
     let b = |id: &str, genre: &str, nom: &str, icone: &str| json!({ "id": id, "genre": genre, "nom": nom, "icone": icone, "cible": if genre == "appli_muette" { "discord.exe" } else { "" } });
     etat.poser("boutons", json!([b("1", "clip", "Clip", "clip"), b("2", "micro", "Micro", "micro"), b("3", "appli_muette", "Discord", "discord"), b("4", "pause", "Musique", "musique"), b("5", "suivant", "Suivant", "suivant"), b("6", "son", "Son", "son"),
         b("7", "sortie", "Casque", "casque"), b("8", "lumiere", "Bureau", "lumiere"), b("9", "chrono", "Chrono", "chrono"), b("10", "lancer", "OBS", "appli"), b("11", "capture", "Capture", "capture"), b("12", "veille", "Veille", "veille")]));
+    let mut l = etat.lire("boutons");
+    for (i, c) in [(4, "vert"), (6, "violet"), (7, "jaune"), (9, "orange"), (10, "rose")] {
+        l[i]["couleur"] = json!(c);
+    }
+    etat.poser("boutons", l);
     etat.poser("lumieres", json!({ "8": { "allumee": true } }));
     let (e, p) = (etat.clone(), pont.clone());
     let changer = move |section: &'static str, f: &dyn Fn(&mut Value)| {

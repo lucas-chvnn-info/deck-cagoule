@@ -48,6 +48,8 @@ export function cliquerEtape(cible, b) {
 /** Quand montrer un bouton sur le téléphone */
 export const QUAND = { '': 'Toujours', jeu: 'En jeu', hors: 'Hors jeu' };
 
+export const COULEURS = { '': 'Bleu', vert: 'Vert', jaune: 'Jaune', orange: 'Orange', rose: 'Rose', violet: 'Violet' };
+
 /** Boutons qui peuvent partir tout seuls. Jamais une bascule : son résultat dépendrait d'avant */
 export const SEUL = { '': 'Non', jeu: 'Jeu ouvert', fin: 'Jeu fermé' };
 export const peutSeul = (b) => ['suite', 'niveau', 'lancer', 'site'].includes(b.genre) || (b.genre === 'sortie' && !!b.cible);

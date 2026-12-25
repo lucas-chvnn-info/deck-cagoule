@@ -28,7 +28,7 @@ const chronos = {};
 // Tuile en train d'être glissée, ou à peine lâchée : ce que dit le PC attend
 let main = { id: '', v: 0, tenu: false, fin: 0 };
 
-const tuile = (b) => `<button class="tuile${['son', 'appli_muette'].includes(b.genre) ? ' volume' : ''}" data-bouton="${esc(b.id)}"><span class="t-icone"></span><b>${esc(b.nom)}</b><small></small></button>`;
+const tuile = (b) => `<button class="tuile${['son', 'appli_muette'].includes(b.genre) ? ' volume' : ''}"${b.couleur ? ` data-c="${esc(b.couleur)}"` : ''} data-bouton="${esc(b.id)}"><span class="t-icone"></span><b>${esc(b.nom)}</b><small></small></button>`;
 
 export function deckHtml(e) {
   const l = visibles(e);
