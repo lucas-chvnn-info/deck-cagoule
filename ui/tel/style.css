@@ -35,7 +35,7 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 .voyant { width: 9px; height: 9px; border-radius: 50%; background: var(--vert); flex: none; } .coupe .voyant { background: var(--orange); animation: respire 1s infinite; }
 #roue { width: 44px; height: 44px; display: grid; place-items: center; color: var(--discret); }
 #page { overflow: hidden auto; -webkit-overflow-scrolling: touch; padding: 4px calc(var(--d) + 12px) 10px calc(var(--g) + 12px); transition: opacity .3s; }
-#page.arrive > * { animation: arrive .22s ease-out; } @keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+#page.arrive > * { animation: arrive .22s ease-out; } @keyframes arrive { from { opacity: .4; transform: translateY(8px); } }
 .coupe #page { opacity: .45; }
 #onglets { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px 8px calc(var(--b) + 4px); background: var(--panneau); border-top: 1px solid var(--bordure); }
 #onglets button { display: grid; justify-items: center; gap: 2px; padding: 6px 0; color: var(--discret); font-size: 11px; border-radius: 12px; transition: color .15s; } #onglets .i { width: 26px; height: 26px; } #onglets .actif { color: var(--clair); }
