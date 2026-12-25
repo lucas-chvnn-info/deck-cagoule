@@ -27,7 +27,7 @@ fn demander() -> Option<u32> {
 }
 
 #[derive(Default)]
-pub struct Ping(VecDeque<Option<u32>>);
+pub struct Ping(VecDeque<Option<u32>>, bool);
 
 impl Ping {
     pub fn mesurer(&mut self) -> Value {
@@ -37,14 +37,15 @@ impl Ping {
     /// { ms, pertes } : le milieu des 5 dernières réponses, et les pertes sur la dernière minute (%)
     fn noter(&mut self, r: Option<u32>) -> Value {
         self.0.push_back(r);
+        self.1 |= r.is_some();
         if self.0.len() > GARDES {
             self.0.pop_front();
         }
         let mut l: Vec<u32> = self.0.iter().rev().take(5).flatten().copied().collect();
         l.sort_unstable();
         let perdus = self.0.iter().filter(|r| r.is_none()).count();
-        // Trop peu de demandes : une seule perdue ferait peur pour rien
-        let pertes = if self.0.len() < 10 { 0 } else { (100 * perdus / self.0.len()) as u32 };
+        // Trop peu de demandes : une seule perdue ferait peur pour rien. Jamais de réponse : ce réseau les bloque, rien n'est perdu
+        let pertes = if self.0.len() < 10 || !self.1 { 0 } else { (100 * perdus / self.0.len()) as u32 };
         json!({ "ms": l.get(l.len() / 2), "pertes": pertes })
     }
 }
@@ -70,6 +71,16 @@ mod tests {
             p.noter(Some(12));
         }
         assert_eq!((p.0.len(), p.noter(Some(12))["pertes"].as_u64()), (30, Some(0)));
+    }
+
+    #[test]
+    fn reseau_qui_bloque() {
+        let mut p = Ping::default();
+        for _ in 0..20 {
+            assert_eq!(p.noter(None), json!({ "ms": null, "pertes": 0 }));
+        }
+        p.noter(Some(9));
+        assert!(p.noter(None)["pertes"].as_u64().unwrap() > 80);
     }
 
     /// Le PC de GitHub ne laisse souvent pas sortir ces demandes : seul l'appel est essayé
