@@ -21,6 +21,7 @@ let etat = {}, invitation = null, boutons = [], avant = null, dernier = '';
 async function associer() {
   try {
     invitation = await invoke('associer');
+    invitation.fin = Date.now() + invitation.reste_s * 1000;
     avant = new Set((etat.telephones || []).map((t) => t.id));
   } catch (e) { toast(e, true); }
   dessinerTelephones();
@@ -56,7 +57,9 @@ async function relire() {
   if (invitation) {
     const neuf = (etat.telephones || []).find((t) => !avant.has(t.id));
     if (neuf) { invitation = null; toast(`${neuf.nom} est associé`); }
-    // Code périmé, ou trop d'essais : un nouveau, sans rien demander
+    // Fermée avant l'heure : trop de mauvais codes. Un nouveau code ne vient alors que d'un clic, sinon la limite ne servirait à rien
+    else if (!etat.invitation && Date.now() < invitation.fin - 3000) { invitation = null; toast('Trop de mauvais codes : association fermée', true); }
+    // Temps écoulé : un nouveau code, sans rien demander
     else if (!etat.invitation) await associer();
   }
   dessinerTelephones();
