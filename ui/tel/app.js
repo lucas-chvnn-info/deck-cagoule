@@ -6,6 +6,7 @@ import { esc, ficheHtml, joueurs, trackerHtml } from './tracker.js';
 import { deckHtml, gereDeck, majDeck, rapidesHtml } from './deck.js';
 import { sonHtml, gereSon, majSon } from './son.js';
 import { gereMusique, majTemps, musiqueHtml } from './musique.js';
+import { noterPartie, sessionHtml, sessionLigne } from './session.js';
 import { clipNeuf, ping } from './visibles.js';
 import { accueilHtml, courbeHtml, noter } from './accueil.js';
 
@@ -49,7 +50,7 @@ export async function agir(action, { muet = false } = {}) {
 
 // --- Pages ---
 const PAGES = {
-  jeu: { nom: 'Jeu', icone: 'jeu', sections: ['jeu', 'r6', 'tableau', 'materiel', 'pc', 'boutons'], html: () => (joueurs(etat.tableau) ? trackerHtml(etat.tableau, reglages.vueR6) + rapidesHtml(etat) : accueilHtml(etat)), maj: () => majRapides() },
+  jeu: { nom: 'Jeu', icone: 'jeu', sections: ['jeu', 'r6', 'tableau', 'materiel', 'pc', 'boutons'], html: () => (joueurs(etat.tableau) ? trackerHtml(etat.tableau, reglages.vueR6) + rapidesHtml(etat) : accueilHtml(etat, new Date(), sessionLigne(session))), maj: () => majRapides() },
   deck: { nom: 'Deck', icone: 'deck', sections: ['boutons', 'jeu', 'r6'], html: () => deckHtml(etat), maj: () => majDeck($('#page'), etat) },
   son: { nom: 'Son', icone: 'son', sections: [], html: () => sonHtml(etat), maj: () => majSon($('#page'), etat) },
   musique: { nom: 'Musique', icone: 'musique', sections: ['musique', 'pochette'], html: () => musiqueHtml(etat), maj: () => majTemps($('#page'), etat, Date.now() - liaison.decalage) },
@@ -92,10 +93,18 @@ function titre() {
   $('#ping').classList.toggle('mauvais', !!p?.mauvais);
 }
 
+let session = [];
+try { session = JSON.parse(localStorage.getItem('deck-session') || '[]'); } catch { /* repart de zéro */ }
+if (!Array.isArray(session)) session = [];
+
 let enJeu = null, nouvellePartie = '', dernierClip;
 function recu(cles) {
   document.body.classList.remove('attente');
   if (cles.includes('materiel')) noter(etat.materiel);
+  if (cles.includes('tableau')) {
+    const l = noterPartie(session, etat.tableau);
+    if (l !== session) { session = l; try { localStorage.setItem('deck-session', JSON.stringify(l)); } catch { /* tant pis */ } if (feuille === 'session') montrerSession(); }
+  }
   if (cles.includes('r6') && etat.r6) {
     const c = clipNeuf(dernierClip, etat.r6);
     if (c) { toast(c); vibrer(); }
@@ -138,6 +147,8 @@ function montrerCourbe(quoi) {
   ouvrirFeuille('courbe', courbeHtml(quoi));
 }
 
+function montrerSession() { ouvrirFeuille('session', session.length ? sessionHtml(session) : '<h2>Ta session</h2><p class="discret">Tes parties arrivent ici après la première manche.</p>'); }
+
 function montrerReglages() {
   const oui = (cle, nom, aide) => `<label class="reglage"><span><b>${nom}</b><small>${aide}</small></span><input type="checkbox" data-reglage="${cle}"${reglages[cle] ? ' checked' : ''}></label>`;
   ouvrirFeuille('reglages', `<h2>Réglages</h2>${oui('eveil', "Garder l'écran allumé", 'Branche le téléphone : la batterie descend plus vite.')}${oui('auto', 'Suivre le jeu', 'Le tracker s’ouvre tout seul en partie.')}
@@ -153,6 +164,7 @@ document.addEventListener('click', async (e) => {
   if (b.id === 'in-passer') return demarrer();
   if (b.dataset.page) { vibrer(); return changer(b.dataset.page); }
   if (b.dataset.vueR6) { reglages.vueR6 = b.dataset.vueR6; garder(); return dessiner(); }
+  if ('session' in b.dataset) return montrerSession();
   if (b.dataset.courbe) return montrerCourbe(b.dataset.courbe);
   if (b.dataset.joueur) return montrerJoueur(b.dataset.joueur);
   if ('partir' in b.dataset) {

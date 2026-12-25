@@ -47,9 +47,9 @@ export function tempsJeu(s) {
   return m < 1 ? "à l'instant" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
 }
 
-export function accueilHtml(e, maintenant = new Date()) {
+export function accueilHtml(e, maintenant = new Date(), session = '') {
   const j = e.jeu || e.r6?.jeu, r6 = j?.r6;
   const attente = !r6 ? '' : !e.r6 ? 'Ouvre R6 Cagoule sur le PC pour voir le tracker ici.' : 'Le tracker arrive au début de la partie.';
   return `<div class="accueil"><div class="heure">${maintenant.toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' })}</div><div class="date">${maintenant.toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-    ${j ? `<div class="encours"><b>${esc(j.nom)}</b>${j.depuis ? `<span>${tempsJeu(maintenant / 1000 - j.depuis)}</span>` : ''}</div>` : ''}${attente ? `<p class="discret">${attente}</p>` : ''}${materielHtml(e.materiel)}</div>`;
+    ${j ? `<div class="encours"><b>${esc(j.nom)}</b>${j.depuis ? `<span>${tempsJeu(maintenant / 1000 - j.depuis)}</span>` : ''}</div>` : ''}${attente ? `<p class="discret">${attente}</p>` : ''}${session}${materielHtml(e.materiel)}</div>`;
 }

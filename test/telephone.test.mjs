@@ -9,6 +9,7 @@ for (const f of ['rangs', 'operateurs']) (0, eval)(`${await readFile(new URL(`..
 const { attente, lignes, lireAncre } = await import('../ui/tel/connexion.js');
 const { clipNeuf, ping, visibles } = await import('../ui/tel/visibles.js');
 const { cumul, ficheHtml, joueurs, kdMoyen, partie, trackerHtml } = await import('../ui/tel/tracker.js');
+const { bilan, noterPartie, sessionHtml, sessionLigne } = await import('../ui/tel/session.js');
 const { accueilHtml, courbeHtml, ligne, noter, tempsJeu } = await import('../ui/tel/accueil.js');
 
 const j = (pseudo, equipe, plus = {}) => ({ pseudo, profil: `P-${pseudo}`, equipe, operateur: 'Ash', arme: 'G36C', kills: 1, mort: false, assists: 0, inflige: 50, partie: null, ...plus });
@@ -96,4 +97,19 @@ test('clip gardé tout seul : annoncé une fois, jamais au premier état', () =>
   assert.equal(clipNeuf(null, r6('b')), 'Clip gardé');
   assert.equal(clipNeuf(1, r6(2, 'Clip de 30 s')), 'Clip gardé');
   assert.equal(clipNeuf(null, { clips: {} }) ?? clipNeuf(null, null), null);
+});
+
+test('session : une ligne par partie, mise à jour, remise à zéro après une longue pause', () => {
+  const partie = (id, manche, nous, eux) => { const t = tableau(); t.manches = t.manches.map((m) => ({ ...m, partie: id })); Object.assign(t.manches.at(-1), { manche, nous, eux, mode: 'solo_duo' }); return t; };
+  const H = 3600e3;
+  assert.deepEqual(noterPartie([], tableau({ manches: [] }), 0), []);
+  let l = noterPartie([], partie('a', 5, 3, 2), 10 * H);
+  assert.equal(l[0].gagne, null);
+  assert.equal(noterPartie(l, partie('a', 5, 3, 2), 11 * H), l, 'rien de neuf : même liste');
+  l = noterPartie(l, partie('a', 6, 4, 2), 10.2 * H);
+  l = noterPartie(l, partie('b', 5, 1, 4), 11 * H);
+  assert.deepEqual([l.length, bilan(l).gagnees, bilan(l).perdues, bilan(l).kd], [2, 1, 1, 4]);
+  assert.ok(sessionLigne(l).includes('1 V') && sessionHtml(l).indexOf('1 – 4') < sessionHtml(l).indexOf('4 – 2'), 'la plus récente en haut');
+  assert.equal(sessionLigne([]), '');
+  assert.equal(noterPartie(l, partie('c', 1, 1, 0), 16 * H).length, 1);
 });

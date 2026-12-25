@@ -85,7 +85,7 @@ export function trackerHtml(t, vue = 'tracker') {
     return `<section class="equipe ${ami ? 'nous' : 'eux'}"><h2><span>${ami ? 'Ton équipe' : 'Adversaires'}</span>${vue === 'score' ? '<i class="c-kda">K/D/A</i><i class="c-v">Dégâts</i>' : `<i class="c-kd">${moyen == null ? 'KD' : `KD ${moyen.toFixed(2)}`}</i><i class="c-v">Vict.</i>`}</h2>${l.map((j) => ligne(j, vue, connecte)).join('')}</section>`;
   };
   const camp = suite?.attaque == null ? esc(MODES[b.mode] || '') : `Manche ${suite.manche} : <b class="suite">${suite.attaque ? 'attaque' : 'défense'}</b>`;
-  return `<div class="partie"><b class="points-partie"><span>${b.nous}</span> – <span>${b.eux}</span></b><span class="lieu"><b>${esc(b.map || 'Partie en cours')}</b><small>${camp}</small></span>
+  return `<div class="partie"><button class="p-session" data-session aria-label="Ta session"><b class="points-partie"><span>${b.nous}</span> – <span>${b.eux}</span></b><span class="lieu"><b>${esc(b.map || 'Partie en cours')}</b><small>${camp}</small></span></button>
     <span class="choix"><button data-vue-r6="tracker" class="${vue === 'tracker' ? 'actif' : ''}">Tracker</button><button data-vue-r6="score" class="${vue === 'score' ? 'actif' : ''}">Score</button></span></div>
     ${bannir(b, liste)}<div class="equipes">${equipe(true)}${equipe(false)}</div>`;
 }
