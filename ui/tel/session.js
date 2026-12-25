@@ -19,6 +19,13 @@ export function noterPartie(l, t, maintenant = Date.now()) {
   return [...reste, { ...x, t: avant?.t ?? maintenant }].sort((c, d) => c.t - d.t).slice(-30);
 }
 
+/** La partie qui vient de se terminer sous les yeux du téléphone, à dire une fois ; sinon rien */
+export function finPartie(avant, l) {
+  const x = l.at(-1), y = x && avant.find((z) => z.id === x.id);
+  if (!y || y.gagne != null || x.gagne == null) return null;
+  return `${x.gagne ? 'Victoire' : 'Défaite'} ${x.nous} – ${x.eux} · ${x.k}/${x.d}/${x.a} · KD ${(x.k / Math.max(1, x.d)).toFixed(2)}`;
+}
+
 export function bilan(l) {
   const somme = (c) => l.reduce((n, x) => n + (x[c] || 0), 0), k = somme('k'), d = somme('d');
   return { parties: l.length, gagnees: l.filter((x) => x.gagne === true).length, perdues: l.filter((x) => x.gagne === false).length, k, d, a: somme('a'), kd: k / Math.max(1, d) };

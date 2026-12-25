@@ -7,7 +7,7 @@ import { deckHtml, gereDeck, majDeck, rapidesHtml } from './deck.js';
 import { sonHtml, gereSon, majSon } from './son.js';
 import { gereMusique, majTemps, musiqueHtml } from './musique.js';
 import { doitDormir, place as placeVeille, veilleHtml } from './veille.js';
-import { noterPartie, sessionHtml, sessionLigne, soiree } from './session.js';
+import { finPartie, noterPartie, sessionHtml, sessionLigne, soiree } from './session.js';
 import { mancheHtml } from './manche.js';
 import { clipNeuf, ping, volumeDe } from './visibles.js';
 import { accueilHtml, chauffe, courbeHtml, noter } from './accueil.js';
@@ -23,13 +23,13 @@ const garder = () => { try { localStorage.setItem('deck-reglages', JSON.stringif
 
 // --- Petits messages, et le tic du doigt ---
 let finToast;
-export function toast(texte, rate = false) {
+export function toast(texte, rate = false, duree = 2600) {
   if (!texte) return;
   const t = $('#toast');
   t.textContent = texte;
   t.className = `visible${rate ? ' rate' : ''}`;
   clearTimeout(finToast);
-  finToast = setTimeout(() => (t.className = ''), 2600);
+  finToast = setTimeout(() => (t.className = ''), duree);
 }
 // iPhone : pas de vibration pour les pages web, sauf le léger « tic » d'un interrupteur (iOS 17.4 et après)
 const tic = Object.assign(document.createElement('label'), { hidden: true, innerHTML: '<input type="checkbox" switch>' });
@@ -121,7 +121,7 @@ function recu(cles) {
   if (cles.includes('materiel')) { noter(etat.materiel); toast(chauffe(), true); }
   if (cles.includes('tableau')) {
     const l = noterPartie(session, etat.tableau);
-    if (l !== session) { session = l; try { localStorage.setItem('deck-session', JSON.stringify(l)); } catch { /* tant pis */ } if (feuille === 'session') montrerSession(); }
+    if (l !== session) { const fin = finPartie(session, l); if (fin) { toast(fin, false, 8000); vibrer(); } session = l; try { localStorage.setItem('deck-session', JSON.stringify(l)); } catch { /* tant pis */ } if (feuille === 'session') montrerSession(); }
   }
   if (cles.includes('r6') && etat.r6) {
     const c = clipNeuf(dernierClip, etat.r6);

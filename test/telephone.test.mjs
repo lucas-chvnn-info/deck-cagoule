@@ -9,7 +9,7 @@ for (const f of ['rangs', 'operateurs']) (0, eval)(`${await readFile(new URL(`..
 const { attente, lignes, lireAncre } = await import('../ui/tel/connexion.js');
 const { clipNeuf, ping, visibles, volumeDe } = await import('../ui/tel/visibles.js');
 const { cumul, ficheHtml, joueurs, kdMoyen, partie, trackerHtml } = await import('../ui/tel/tracker.js');
-const { bilan, noterPartie, sessionHtml, sessionLigne, soiree } = await import('../ui/tel/session.js');
+const { bilan, finPartie, noterPartie, sessionHtml, sessionLigne, soiree } = await import('../ui/tel/session.js');
 const { bilanManche, mancheHtml } = await import('../ui/tel/manche.js');
 const { DELAI, doitDormir, place, veilleHtml } = await import('../ui/tel/veille.js');
 const { accueilHtml, chauffe, courbeHtml, ligne, noter, tempsJeu } = await import('../ui/tel/accueil.js');
@@ -108,7 +108,11 @@ test('session : une ligne par partie, mise à jour, remise à zéro après une l
   let l = noterPartie([], partie('a', 5, 3, 2), 10 * H);
   assert.equal(l[0].gagne, null);
   assert.equal(noterPartie(l, partie('a', 5, 3, 2), 11 * H), l, 'rien de neuf : même liste');
+  const avant = l;
   l = noterPartie(l, partie('a', 6, 4, 2), 10.2 * H);
+  assert.match(finPartie(avant, l), /^Victoire 4 – 2 · \d+\/\d+\/\d+ · KD \d+\.\d\d$/);
+  assert.equal(finPartie(l, l), null, 'dit une seule fois');
+  assert.equal(finPartie([], l), null, 'partie déjà finie en ouvrant la page : rien');
   l = noterPartie(l, partie('b', 5, 1, 4), 11 * H);
   assert.deepEqual([l.length, bilan(l).gagnees, bilan(l).perdues, bilan(l).kd], [2, 1, 1, 4]);
   assert.ok(sessionLigne(l).includes('1 V') && sessionHtml(l).indexOf('1 – 4') < sessionHtml(l).indexOf('4 – 2'), 'la plus récente en haut');
