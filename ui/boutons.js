@@ -14,6 +14,7 @@ export const GENRES = {
   lancer: { nom: 'Ouvrir un programme', court: 'Programme', icone: 'appli', cible: 'Programme', aide: 'Un programme du menu Démarrer ou du bureau.' },
   site: { nom: 'Ouvrir un site', court: 'Site', icone: 'site', cible: 'Adresse', aide: 'S’ouvre dans le navigateur du PC.' },
   chrono: { nom: 'Compte à rebours', court: 'Chrono', icone: 'chrono', aide: 'Part sur le téléphone au toucher.' },
+  suite: { nom: 'Enchaîner des boutons', court: 'Suite', icone: 'deck', cible: 'Boutons, dans l’ordre des clics', aide: 'Plusieurs boutons d’un seul toucher.' },
   verrouiller: { nom: 'Verrouiller le PC', court: 'Verrouiller', icone: 'verrou', aide: 'Comme Windows + L.' },
   veille: { nom: 'Mettre en veille', court: 'Veille', icone: 'veille', aide: 'Demande un deuxième toucher.' },
 };
@@ -24,6 +25,23 @@ export const deplacer = (l, ids) => [...l].sort((a, b) => ((ids.indexOf(a.id) + 
 export function nouveauNumero(l) {
   const pris = new Set(l.map((b) => b.id));
   for (let n = 1; ; n++) if (!pris.has(`b${n}`)) return `b${n}`;
+}
+
+/** Ce qu'une suite peut faire de chaque genre : [signe, texte]. Les autres genres n'y ont pas leur place. */
+const SIMPLE = [['', 'Oui']], LUMIERE = [['+', 'Allumer'], ['-', 'Éteindre']], SON = [['-', 'Couper'], ['+', 'Rouvrir']];
+export const ETAPES = { clip: SIMPLE, sortie: SIMPLE, pause: SIMPLE, suivant: SIMPLE, precedent: SIMPLE, lancer: SIMPLE, site: SIMPLE, verrouiller: SIMPLE, lumiere: LUMIERE, micro: SON, son: SON, appli_muette: SON };
+
+export const lireSuite = (cible) => cible.split(',').filter(Boolean).map((e) => ({ id: e.replace(/[+-]$/, ''), signe: /[+-]$/.exec(e)?.[0] || '' }));
+
+/** Un clic sur un bouton de la suite : absent → premier choix → choix suivant → absent */
+export function cliquerEtape(cible, b) {
+  const l = lireSuite(cible), i = l.findIndex((e) => e.id === b.id), choix = ETAPES[b.genre];
+  if (i < 0) l.push({ id: b.id, signe: choix[0][0] });
+  else {
+    const n = choix.findIndex((c) => c[0] === l[i].signe) + 1;
+    if (n < choix.length) l[i].signe = choix[n][0]; else l.splice(i, 1);
+  }
+  return l.map((e) => e.id + e.signe).join(',');
 }
 
 /** Quand montrer un bouton sur le téléphone */

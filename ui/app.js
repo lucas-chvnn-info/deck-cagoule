@@ -1,6 +1,6 @@
 // Fenêtre du PC : associer un téléphone, choisir ses boutons, réglages.
 import { icone, NOMS, poserIcones } from './tel/icones.js';
-import { GENRES, QUAND, deplacer, minutes, nouveauNumero, vuIlYA } from './boutons.js';
+import { ETAPES, GENRES, QUAND, cliquerEtape, lireSuite, deplacer, minutes, nouveauNumero, vuIlYA } from './boutons.js';
 
 const { invoke } = window.__TAURI__.core;
 const $ = (q, d = document) => d.querySelector(q);
@@ -134,13 +134,22 @@ function editer(b, neuf = false) {
   edite = { ...b, neuf };
   const g = GENRES[b.genre];
   feuille(`<h2>${neuf ? g.nom : esc(b.nom)}</h2><p class="discret">${g.aide}</p>
-    ${g.cible ? `<div class="champ"><span>${g.cible}</span>${b.genre === 'site' ? `<input id="cible" placeholder="https://" value="${esc(b.cible)}">` : `<input id="filtre" placeholder="Chercher"><div class="liste" id="liste"><p class="discret">Recherche…</p></div>`}</div>` : ''}
+    ${g.cible ? `<div class="champ"><span>${g.cible}</span>${b.genre === 'site' ? `<input id="cible" placeholder="https://" value="${esc(b.cible)}">` : b.genre === 'suite' ? '<div class="etapes-suite" id="suite"></div>' : `<input id="filtre" placeholder="Chercher"><div class="liste" id="liste"><p class="discret">Recherche…</p></div>`}</div>` : ''}
     ${b.genre === 'chrono' ? `<label class="champ"><span>Secondes</span><input id="secondes" type="number" min="1" max="3600" value="${b.secondes || 45}"></label>` : ''}
     <label class="champ"><span>Nom</span><input id="nom" maxlength="24" value="${esc(b.nom)}"></label>
     ${g.fixe ? '' : `<div class="champ"><span>Icône</span><div class="choix-icones">${NOMS.filter((n) => !['roue', 'plus', 'fermer', 'haut', 'bas', 'partager', 'poubelle', 'micro_coupe', 'muet'].includes(n)).map((n) => `<button data-icone="${n}" class="${n === b.icone ? 'actif' : ''}" aria-label="${n}">${icone(n)}</button>`).join('')}</div></div>`}
     <div class="champ"><span>Montrer</span><div class="choix">${Object.entries(QUAND).map(([k, n]) => `<button data-quand="${k}" class="${k === (b.quand || '') ? 'actif' : ''}">${n}</button>`).join('')}</div></div>
     <div class="pied">${neuf ? '' : '<button class="danger" data-supprimer>Supprimer</button>'}<button class="principal" data-garder>${neuf ? 'Ajouter' : 'Garder'}</button></div>`);
-  if (g.cible && b.genre !== 'site') chargerCibles(b.genre);
+  if (b.genre === 'suite') dessinerSuite();
+  else if (g.cible && b.genre !== 'site') chargerCibles(b.genre);
+}
+
+function dessinerSuite() {
+  const l = lireSuite(edite.cible);
+  $('#suite').innerHTML = boutons.filter((b) => ETAPES[b.genre]).map((b) => {
+    const i = l.findIndex((e) => e.id === b.id);
+    return `<button data-etape="${esc(b.id)}" class="${i < 0 ? '' : 'actif'}">${icone(b.icone)}<span><b>${esc(b.nom)}</b><small>${i < 0 ? '' : `${i + 1}. ${ETAPES[b.genre].find((c) => c[0] === l[i].signe)?.[1] || ''}`}</small></span></button>`;
+  }).join('') || '<p class="discret">Ajoute d’abord d’autres boutons.</p>';
 }
 
 async function chargerCibles(genre) {
@@ -167,7 +176,7 @@ async function validerBouton() {
   b.nom = $('#nom').value.trim() || GENRES[b.genre].nom.slice(0, 24);
   if ($('#cible')) { b.cible = $('#cible').value.trim(); if (b.cible && !/^https?:\/\//.test(b.cible)) b.cible = `https://${b.cible}`; }
   if ($('#secondes')) b.secondes = Math.max(1, Math.min(3600, Math.round(Number($('#secondes').value)) || 45));
-  if (GENRES[b.genre].cible && !b.cible) return toast('Choisis d’abord dans la liste.', true);
+  if (GENRES[b.genre].cible && !b.cible) return toast('Choisis d’abord ce qu’il doit faire.', true);
   if (await garder(neuf ? [...boutons, b] : boutons.map((x) => (x.id === b.id ? b : x)))) fermer();
 }
 
@@ -197,6 +206,7 @@ document.addEventListener('click', async (e) => {
   } else if ('ajouter' in d) choisirGenre();
   else if (d.genre) { const g = GENRES[d.genre]; editer({ id: nouveauNumero(boutons), genre: d.genre, nom: g.court || g.nom, icone: g.icone, cible: '', secondes: 45 }, true); }
   else if (d.id) editer(boutons.find((x) => x.id === d.id));
+  else if (d.etape && edite) { edite.cible = cliquerEtape(edite.cible, boutons.find((x) => x.id === d.etape)); dessinerSuite(); }
   else if ('quand' in d && edite) { edite.quand = d.quand; for (const x of b.parentElement.children) x.classList.toggle('actif', x === b); }
   else if (d.icone && edite) { edite.icone = d.icone; for (const x of b.parentElement.children) x.classList.toggle('actif', x === b); }
   else if (d.cible) {

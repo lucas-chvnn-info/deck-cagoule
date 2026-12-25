@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { GENRES, deplacer, minutes, nouveauNumero, vuIlYA } from '../ui/boutons.js';
+import { ETAPES, GENRES, cliquerEtape, deplacer, lireSuite, minutes, nouveauNumero, vuIlYA } from '../ui/boutons.js';
 import { NOMS } from '../ui/tel/icones.js';
 
 test('les genres sont les mêmes dans l’app et dans la fenêtre', async () => {
@@ -36,4 +36,16 @@ test('même version partout, et rien qui vienne d’une autre app', async () => 
   assert.equal(/^version = "(.+)"/m.exec(await lire('src-tauri/Cargo.toml'))[1], v);
   assert.equal(c.identifier, 'ch.lucas-chvnn.deck-cagoule');
   assert.ok(!/r6-cagoule|fps-cagoule|R6 Cagoule/.test(conf) && c.plugins.updater.endpoints.every((e) => e.includes('/deck-cagoule/')));
+});
+
+test('suite : étapes au clic, dans l’ordre', async () => {
+  const lumiere = { id: 'b8', genre: 'lumiere' }, clip = { id: 'b1', genre: 'clip' };
+  let c = cliquerEtape(cliquerEtape('', lumiere), clip);
+  assert.equal(c, 'b8+,b1');
+  assert.deepEqual(lireSuite(c), [{ id: 'b8', signe: '+' }, { id: 'b1', signe: '' }]);
+  c = cliquerEtape(c, lumiere);
+  assert.equal(c, 'b8-,b1');
+  assert.equal(cliquerEtape(cliquerEtape(c, lumiere), clip), '');
+  const rust = await readFile(new URL('../src-tauri/src/config.rs', import.meta.url), 'utf8');
+  assert.deepEqual(Object.keys(ETAPES).sort(), /DANS_UNE_SUITE: \[&str; \d+\] = \[([^\]]+)\]/.exec(rust)[1].match(/"(\w+)"/g).map((x) => x.slice(1, -1)).sort());
 });

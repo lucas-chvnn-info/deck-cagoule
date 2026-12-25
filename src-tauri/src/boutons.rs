@@ -15,12 +15,14 @@ fn ouvrir(quoi: &str) -> Result<(), String> {
     if r as isize > 32 { Ok(()) } else { Err("Windows n'a pas pu l'ouvrir.".into()) }
 }
 
-fn appuyer(a: &Appli, b: &Bouton) -> Result<String, String> {
+/// `voulu` : dans une suite, allumer ou rouvrir (vrai), éteindre ou couper (faux) ; sinon l'inverse de maintenant
+fn appuyer(a: &Appli, b: &Bouton, voulu: Option<bool>) -> Result<String, String> {
+    let muet = voulu.map(|v| !v);
     match b.genre.as_str() {
         "clip" => return a.pont.clip(),
-        "micro" => return son::micro(None).map(|m| if m { "Micro coupé" } else { "Micro ouvert" }.into()),
-        "son" => son::muet("general", None)?,
-        "appli_muette" => son::muet(&b.cible, None)?,
+        "micro" => return son::micro(muet).map(|m| if m { "Micro coupé" } else { "Micro ouvert" }.into()),
+        "son" => son::muet("general", muet)?,
+        "appli_muette" => son::muet(&b.cible, muet)?,
         "sortie" => return son::sortie(None),
         "pause" => musique::commander(Musique::Pause)?,
         "suivant" => musique::commander(Musique::Suivant)?,
@@ -38,9 +40,10 @@ fn appuyer(a: &Appli, b: &Bouton) -> Result<String, String> {
         }
         "lumiere" => {
             let base = a.stock.donnees.lock().unwrap().maison.clone();
-            lumieres::basculer(&base, &b.cible)?;
+            lumieres::regler(&base, &b.cible, voulu)?;
             a.relire_lumieres();
         }
+        "suite" => return enchainer(a, b),
         "verrouiller" => {
             if unsafe { windows_sys::Win32::System::Shutdown::LockWorkStation() } == 0 {
                 return Err("Windows n'a pas verrouillé le PC.".into());
@@ -58,6 +61,21 @@ fn appuyer(a: &Appli, b: &Bouton) -> Result<String, String> {
     Ok(String::new())
 }
 
+/// Fait chaque étape, même si une autre rate ; dit la première qui a raté
+fn enchainer(a: &Appli, suite: &Bouton) -> Result<String, String> {
+    let tous = a.stock.donnees.lock().unwrap().boutons.clone();
+    let mut rate = None;
+    for (id, voulu) in suite.etapes() {
+        // Un bouton supprimé depuis est simplement sauté
+        let Some(b) = tous.iter().find(|b| b.id == id && b.enchainable()) else { continue };
+        if let Err(e) = appuyer(a, b, voulu) {
+            rate.get_or_insert(format!("{} : {e}", b.nom));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(120));
+    }
+    rate.map_or(Ok(format!("{} : fait", suite.nom)), Err)
+}
+
 pub fn agir(a: &Appli, action: Action) -> Result<String, String> {
     let rien = |()| String::new();
     let r = match action {
@@ -70,7 +88,7 @@ pub fn agir(a: &Appli, action: Action) -> Result<String, String> {
         Action::Clip => a.pont.clip(),
         Action::Bouton { id } => {
             let b = a.stock.donnees.lock().unwrap().boutons.iter().find(|b| b.id == id).cloned();
-            b.ok_or("Ce bouton n'existe plus.".to_string()).and_then(|b| appuyer(a, &b))
+            b.ok_or("Ce bouton n'existe plus.".to_string()).and_then(|b| appuyer(a, &b, None))
         }
     };
     a.relire_vite();

@@ -97,10 +97,16 @@ pub fn entites(base: &str, nouveau: Option<&str>) -> Result<Vec<Entite>, String>
     Ok(trier(&appel("GET", base, "/api/states", &j, "")?))
 }
 
-pub fn basculer(base: &str, entite: &str) -> Result<(), String> {
+/// `voulu` : allumer, éteindre, ou l'inverse de maintenant
+pub fn regler(base: &str, entite: &str, voulu: Option<bool>) -> Result<(), String> {
     let genre = entite_valable(entite).ok_or("Lumière inconnue.")?;
     let j = jeton().ok_or("Règle Home Assistant sur le PC.")?;
-    let service = if matches!(genre, "scene" | "script") { "turn_on" } else { "toggle" };
+    let service = match voulu {
+        _ if matches!(genre, "scene" | "script") => "turn_on",
+        Some(true) => "turn_on",
+        Some(false) => "turn_off",
+        None => "toggle",
+    };
     appel("POST", base, &format!("/api/services/{genre}/{service}"), &j, &json!({ "entity_id": entite }).to_string()).map(|_| ())
 }
 

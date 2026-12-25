@@ -66,7 +66,7 @@ export function gereDeck(t, e) {
     return true;
   }
   t.classList.add('attend');
-  agir({ action: 'bouton', id: b.id }, { muet: !['clip', 'capture', 'lancer', 'site'].includes(b.genre) }).then((ok) => {
+  agir({ action: 'bouton', id: b.id }, { muet: !['clip', 'lancer', 'site', 'suite'].includes(b.genre) }).then((ok) => {
     t.classList.remove('attend');
     if (!ok) return;
     t.classList.add('fait');

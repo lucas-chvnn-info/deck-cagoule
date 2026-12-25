@@ -10,20 +10,32 @@ use std::sync::Mutex;
 #[serde(default)]
 pub struct Bouton {
     pub id: String,
-    /// clip, micro, son, sortie, appli_muette, pause, suivant, precedent, chrono, lancer, site, lumiere, verrouiller, veille
+    /// clip, micro, son, sortie, appli_muette, pause, suivant, precedent, chrono, lancer, site, lumiere, verrouiller, veille, suite
     pub genre: String,
     pub nom: String,
     pub icone: String,
-    /// Programme à lancer, adresse d'un site, lumière, application à couper : reste sur le PC (sauf l'application)
+    /// Programme à lancer, adresse d'un site, lumière, application à couper, boutons d'une suite : reste sur le PC (sauf l'application)
     pub cible: String,
     pub secondes: u32,
     /// Montré : toujours (vide), seulement « jeu » ou seulement « hors » jeu
     pub quand: String,
 }
 
-pub const GENRES: [&str; 14] = ["clip", "micro", "son", "sortie", "appli_muette", "pause", "suivant", "precedent", "chrono", "lancer", "site", "lumiere", "verrouiller", "veille"];
+pub const GENRES: [&str; 15] = ["clip", "micro", "son", "sortie", "appli_muette", "pause", "suivant", "precedent", "chrono", "lancer", "site", "lumiere", "verrouiller", "veille", "suite"];
+/// Ce qu'une suite peut enchaîner : ni une autre suite (boucle), ni le compte à rebours (il vit sur le téléphone), ni la veille
+const DANS_UNE_SUITE: [&str; 12] = ["clip", "micro", "son", "sortie", "appli_muette", "pause", "suivant", "precedent", "lancer", "site", "lumiere", "verrouiller"];
 
 impl Bouton {
+    /// Étapes d'une suite, « b8+,b2-,b10 » : numéro du bouton, puis allumer (+), éteindre ou couper (-), ou simple appui
+    pub fn etapes(&self) -> Vec<(&str, Option<bool>)> {
+        let lire = |e: &'_ str| -> Option<bool> { e.ends_with('+').then_some(true).or(e.ends_with('-').then_some(false)) };
+        self.cible.split(',').filter(|e| !e.is_empty()).map(|e| (e.trim_end_matches(['+', '-']), lire(e))).collect()
+    }
+
+    pub fn enchainable(&self) -> bool {
+        DANS_UNE_SUITE.contains(&self.genre.as_str())
+    }
+
     /// Ce que le téléphone a le droit d'en savoir
     pub fn public(&self) -> Value {
         json!({ "id": self.id, "genre": self.genre, "nom": self.nom, "icone": self.icone, "secondes": self.secondes, "quand": self.quand, "cible": if self.genre == "appli_muette" { self.cible.as_str() } else { "" } })
@@ -33,6 +45,7 @@ impl Bouton {
         let cible = match self.genre.as_str() {
             "site" => self.cible.starts_with("https://") || self.cible.starts_with("http://"),
             "lancer" | "lumiere" | "appli_muette" => !self.cible.is_empty(),
+            "suite" => (1..=12).contains(&self.etapes().len()),
             _ => true,
         };
         GENRES.contains(&self.genre.as_str()) && ["", "jeu", "hors"].contains(&self.quand.as_str()) && cible && !self.id.is_empty() && !self.nom.trim().is_empty() && self.nom.chars().count() <= 24 && self.cible.len() <= 600
@@ -105,6 +118,8 @@ mod tests {
         assert!(!b("site", "file:///c:/x").valable() && !b("site", "javascript:1").valable() && !b("lancer", "").valable() && !b("commande", "x").valable());
         assert!(b("site", "https://exemple.ch").valable());
         assert!(!Bouton { quand: "x".into(), ..b("clip", "") }.valable() && Bouton { quand: "jeu".into(), ..b("clip", "") }.valable());
+        assert_eq!(b("suite", "b8+,b2-,b10").etapes(), [("b8", Some(true)), ("b2", Some(false)), ("b10", None)]);
+        assert!(b("suite", "b1").valable() && !b("suite", "").valable() && !b("suite", ",").valable() && !b("suite", "b1").enchainable());
         // Un fichier de la 1.0.0 n'a pas « quand »
         assert!(serde_json::from_str::<Bouton>(r#"{"id":"b1","genre":"clip","nom":"Clip","icone":"clip","cible":"","secondes":45}"#).unwrap().valable());
         assert!(!b("lancer", r"C:\Secret\x.exe").public().to_string().contains("Secret"), "le chemin reste sur le PC");
