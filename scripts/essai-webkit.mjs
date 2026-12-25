@@ -63,6 +63,14 @@ try {
   await p.tap('[data-joueur="Adv_B"]');
   await attendre('fiche ouverte', () => !document.querySelector('#feuille').hidden);
   await p.tap('#feuille .fermer');
+  // Couché, avec les barres de Safari
+  await p.setViewportSize({ width: 734, height: 343 });
+  for (const v of ['score', 'manche', 'tracker']) {
+    await p.tap(`[data-vue-r6="${v}"]`);
+    await pause(400);
+    await photo(`06-couche-${v}`);
+    verifier(`couché : ${v} entier`, await p.evaluate(() => { const z = document.querySelector('#page'); return z.scrollHeight <= z.clientHeight + 1 && z.scrollWidth <= z.clientWidth + 1; }));
+  }
   await p.reload();
   await attendre('relié après rechargement', () => !document.body.classList.contains('coupe') && !document.querySelector('#app').hidden && document.querySelector('#page').children.length > 0);
 } catch (e) { verifier(e.message, false); await photo('98-echec').catch(() => {}); }

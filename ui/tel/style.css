@@ -143,3 +143,6 @@ em.jaune { color: #f5d36c; } em.orange { color: var(--orange); } em.grise { colo
 #feuille .s-tuiles { grid-template-columns: 1fr 1fr 1.1fr 1.7fr; } .s-tuiles > div { min-width: 0; } .s-tuiles b { white-space: nowrap; }
 /* Safari dessine la page qui défile devant le reste : le fond de la musique passait sur les onglets */
 #app > header, #onglets { position: relative; z-index: 1; }
+/* Téléphone couché avec les barres de Safari : tout doit tenir quand même */
+@media (orientation: landscape) and (max-height: 560px) { .manche { grid-template-columns: 1fr 1.25fr; } .ma-tueur b { white-space: normal; overflow-wrap: anywhere; } .ma-tete { flex-wrap: wrap; } .ma-tete b { white-space: nowrap; } }
+@media (orientation: landscape) and (max-height: 372px) { .joueur { height: 36px; } .ma-ligne { height: 34px; } .rapides { margin-top: 4px; } .rapides .tuile { height: 36px; } .partie { margin-bottom: 0; } #app > header { padding-top: 0; padding-bottom: 0; } }
