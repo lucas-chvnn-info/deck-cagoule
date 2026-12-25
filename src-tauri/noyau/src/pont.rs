@@ -109,6 +109,7 @@ impl Pont {
                         p.etat.poser("tableau", Value::Null);
                         p.etat.poser("soiree", Value::Null);
                         p.etat.poser("bans", Value::Null);
+                        p.etat.poser("sites", Value::Null);
                         std::thread::sleep(Duration::from_secs(3));
                     }
                 }
@@ -134,6 +135,8 @@ impl Pont {
         self.etat.poser("soiree", demander(&a, "GET", "/v1/session", None, Duration::from_secs(5)).unwrap_or_default());
         // Bans conseillés, depuis R6 Cagoule 1.103
         self.etat.poser("bans", demander(&a, "GET", "/v1/bans", None, Duration::from_secs(5)).unwrap_or_default());
+        // Sites de bombe de la manche à venir, depuis R6 Cagoule 1.117
+        self.etat.poser("sites", demander(&a, "GET", "/v1/sites", None, Duration::from_secs(5)).unwrap_or_default());
         let l = joueurs(&t);
         alleger(&mut t);
         // Le tableau part tout de suite ; saisons et agents, plus lents, le complètent ensuite. Ceux d'avant restent affichés.
@@ -218,6 +221,7 @@ mod tests {
                     "/v1/tableau" => json!({ "manches": [{ "lieux": [1, 2], "joueurs": [{ "profil": "p1", "pseudo": "Un" }, { "profil": "", "pseudo": "?" }] }], "ubisoft": {}, "ubisoft_connecte": true, "lobby": null }),
                     "/v1/session" => json!({ "gagnees": 2, "parties": [] }),
                     "/v1/bans" => json!({ "compte": "Un", "maps": [], "agents": [] }),
+                    "/v1/sites" => json!({ "manche": 2 }),
                     "/v1/saisons" => json!({ "p1": [] }),
                     "/v1/agents" => json!({ "p1": { "att": [] } }),
                     "/v1/clip" => json!({ "ok": true, "message": "Clip gardé : 30 s" }),
@@ -241,7 +245,7 @@ mod tests {
         let t = etat.lire("tableau");
         assert_eq!((&t["saisons"], &t["agents"]["p1"]["att"], t["manches"][0].get("lieux")), (&json!({ "p1": [] }), &json!([]), None));
         assert_eq!((&etat.lire("r6")["jeu"]["r6"], &etat.lire("soiree")["gagnees"]), (&json!(true), &json!(2)));
-        assert_eq!(etat.lire("bans")["compte"], "Un");
+        assert_eq!((&etat.lire("bans")["compte"], &etat.lire("sites")["manche"]), (&json!("Un"), &json!(2)));
         assert_eq!(p.clip().unwrap(), "Clip gardé : 30 s");
         std::fs::remove_file(&f).unwrap();
         assert!(p.un_tour(Some(0)).is_none() && p.clip().is_err());

@@ -77,8 +77,19 @@ function bannir(b, liste, mesBans) {
   return `${debut}${l.length ? '<b>À bannir</b>' : '<b>Bans conseillés</b>'}${l.map((x) => `<span>${icone(x.nom)}<span>${esc(x.nom)}<small>${x.camp === 'def' ? 'Défense' : 'Attaque'}</small></span></span>`).join('')}${fin}`;
 }
 
+/** Entre deux manches : où ils défendront sans doute, ou tes meilleurs sites à défendre. `suite` : la manche à venir.
+ *  Un conseil d'une autre manche ou d'une autre map est périmé : rien. */
+export function sitesHtml(v, suite, map) {
+  if (!v || !suite || v.manche !== suite.manche || v.map !== map || typeof v.attaque !== 'boolean') return '';
+  const exclus = Array.isArray(v.exclus) ? v.exclus : [], prendre = (Array.isArray(v.a_prendre) ? v.a_prendre : []).filter((x) => !x.bloque).slice(0, 2);
+  const bloc = (titre, texte) => `<span><span><b>${titre}</b><small>${texte}</small></span></span>`;
+  const l = v.attaque ? [v.probable && bloc(esc(v.probable), 'Site probable'), exclus.length && bloc(exclus.map(esc).join(', '), 'Ils n’y seront pas')] : prendre.map((x) => bloc(esc(x.site), `${x.gagnees} gagnée${x.gagnees > 1 ? 's' : ''} sur ${x.jouees}`));
+  const plein = l.filter(Boolean);
+  return plein.length ? `<div class="bannir sites">${v.attaque ? '' : '<b>Prends</b>'}${plein.join('')}</div>` : '';
+}
+
 /** `corps` : ce qui remplace les deux équipes, sous le score */
-export function trackerHtml(t, vue = 'tracker', corps = null, mesBans = false) {
+export function trackerHtml(t, vue = 'tracker', corps = null, mesBans = false, sites = null) {
   const p = joueurs(t);
   if (!p) return '';
   const { b, liste, connecte } = p, suite = prochaine(p.manches);
@@ -90,7 +101,7 @@ export function trackerHtml(t, vue = 'tracker', corps = null, mesBans = false) {
   const camp = suite?.attaque == null ? esc(MODES[b.mode] || '') : `<span class="n-manche">Manche ${suite.manche} : </span><b class="suite">${suite.attaque ? 'attaque' : 'défense'}</b>`;
   return `<div class="partie"><button class="p-session" data-session aria-label="Ta session"><b class="points-partie"><span>${b.nous}</span> – <span>${b.eux}</span></b><span class="lieu"><b>${esc(b.map || 'Partie en cours')}</b><small>${camp}</small></span></button>
     <span class="choix"><button data-vue-r6="tracker" class="${vue === 'tracker' ? 'actif' : ''}">Tracker</button><button data-vue-r6="score" class="${vue === 'score' ? 'actif' : ''}">Score</button><button data-vue-r6="manche" class="${vue === 'manche' ? 'actif' : ''}">Manche</button></span></div>
-    ${corps ?? `${bannir(b, liste, mesBans)}<div class="equipes">${equipe(true)}${equipe(false)}</div>`}`;
+    ${corps ?? `${bannir(b, liste, mesBans) || sitesHtml(sites, suite, b.map)}<div class="equipes">${equipe(true)}${equipe(false)}</div>`}`;
 }
 
 const tuile = (nom, v) => `<div><small>${nom}</small><b>${v}</b></div>`;

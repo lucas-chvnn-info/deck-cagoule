@@ -53,7 +53,7 @@ export async function agir(action, { muet = false } = {}) {
 
 // --- Pages ---
 const PAGES = {
-  jeu: { nom: 'Jeu', icone: 'jeu', sections: ['jeu', 'r6', 'tableau', 'soiree', 'bans', 'materiel', 'pc', 'boutons'], html: () => (joueurs(etat.tableau) ? trackerHtml(etat.tableau, reglages.vueR6, reglages.vueR6 === 'manche' ? mancheHtml(etat.tableau) : null, !!bans(etat.bans)) + rapidesHtml(etat) : accueilHtml(etat, new Date(), `<div class="a-lignes">${sessionLigne(maSession(), gainPoints(points))}${(etat.jeu?.r6 || etat.r6?.jeu?.r6) && bans(etat.bans) ? '<button class="s-ligne" data-bans>Tes bans</button>' : ''}</div>`)), maj: () => majRapides() },
+  jeu: { nom: 'Jeu', icone: 'jeu', sections: ['jeu', 'r6', 'tableau', 'soiree', 'bans', 'sites', 'materiel', 'pc', 'boutons'], html: () => (joueurs(etat.tableau) ? trackerHtml(etat.tableau, reglages.vueR6, reglages.vueR6 === 'manche' ? mancheHtml(etat.tableau) : null, !!bans(etat.bans), etat.sites) + rapidesHtml(etat) : accueilHtml(etat, new Date(), `<div class="a-lignes">${sessionLigne(maSession(), gainPoints(points))}${(etat.jeu?.r6 || etat.r6?.jeu?.r6) && bans(etat.bans) ? '<button class="s-ligne" data-bans>Tes bans</button>' : ''}</div>`)), maj: () => majRapides() },
   deck: { nom: 'Deck', icone: 'deck', sections: ['boutons', 'jeu', 'r6'], html: () => deckHtml(etat), maj: () => majDeck($('#page'), etat) },
   son: { nom: 'Son', icone: 'son', sections: [], html: () => sonHtml(etat), maj: () => majSon($('#page'), etat) },
   musique: { nom: 'Musique', icone: 'musique', sections: ['musique', 'pochette'], html: () => musiqueHtml(etat), maj: () => majTemps($('#page'), etat, Date.now() - liaison.decalage) },

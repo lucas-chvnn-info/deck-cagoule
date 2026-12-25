@@ -217,3 +217,13 @@ test('points de rang de la soirée : par mode, remis à zéro après une longue 
   const l = [{ id: 'a', nous: 4, eux: 2, gagne: true, k: 5, d: 4, a: 1, t: 1 }];
   assert.ok(sessionLigne(l, 50).includes('+50 pts') && sessionHtml(l, true, -30).includes('−30') && !sessionLigne(l).includes('pts'));
 });
+
+test('sites de la manche à venir : selon le camp, jamais un conseil périmé', async () => {
+  const { sitesHtml: f } = await import('../ui/tel/tracker.js');
+  const v = { map: 'Border', manche: 6, attaque: true, probable: 'A <b>', exclus: ['C · D'], a_prendre: [{ site: 'E · F', gagnees: 1, jouees: 3, bloque: false }, { site: 'G', gagnees: 3, jouees: 3, bloque: true }] };
+  const s = { manche: 6 };
+  assert.ok(f(v, s, 'Border').includes('A &lt;b&gt;') && f(v, s, 'Border').includes('Ils n’y seront pas') && !f(v, s, 'Border').includes('E · F'));
+  const d = f({ ...v, attaque: false }, s, 'Border');
+  assert.ok(d.includes('1 gagnée sur 3') && !d.includes('G<') && !d.includes('probable'));
+  for (const [x, y, z] of [[null, s, 'Border'], [v, null, 'Border'], [v, { manche: 7 }, 'Border'], [v, s, 'Bank'], [{ ...v, attaque: null }, s, 'Border'], [{ ...v, probable: null, exclus: [] }, s, 'Border']]) assert.equal(f(x, y, z), '');
+});

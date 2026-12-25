@@ -161,3 +161,4 @@ button.bannir > small { margin-left: auto; color: #6ea0ff; font-size: 13px; font
 @media (orientation: landscape) and (max-height: 372px) { #page:has(.bannir) .joueur { height: 32px; } }
 .s-points { display: flex; justify-content: space-between; align-items: center; background: var(--carte); border-radius: 14px; padding: 10px 14px; margin: 8px 0; color: var(--discret); } .s-points b { font-size: 18px; font-variant-numeric: tabular-nums; } .s-points .vert { color: var(--vert); } .s-points .rouge { color: var(--rouge); }
 #toast { text-wrap: balance; }
+.sites > span { flex: 1 1 0; } .sites > span > span { min-width: 0; width: 100%; } .sites span b, .sites small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sites span b { font-size: 12.5px; }
