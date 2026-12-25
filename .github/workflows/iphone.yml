@@ -1,0 +1,31 @@
+name: Page du téléphone dans Safari (simulateur d'iPhone)
+
+on:
+  push:
+    branches: [main, iphone]
+    paths: ['ui/tel/**', 'src-tauri/noyau/**', 'scripts/essai-iphone.mjs', 'scripts/faux-pont.cjs', '.github/workflows/iphone.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build -p noyau --example banc --manifest-path src-tauri/Cargo.toml
+      - run: sudo safaridriver --enable
+      - run: node scripts/essai-iphone.mjs src-tauri/target/debug/examples/banc captures
+        timeout-minutes: 12
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-iphone
+          path: captures
+          retention-days: 5

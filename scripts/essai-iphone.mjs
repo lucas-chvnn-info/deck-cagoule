@@ -1,0 +1,100 @@
+// La page du téléphone dans le vrai Safari d'iOS (simulateur d'iPhone, sur un Mac de GitHub), avec le vrai serveur,
+// un faux PC et un faux R6 Cagoule. node scripts/essai-iphone.mjs <banc> <dossier des captures>
+import { spawn, execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+const [exe, sortie] = process.argv.slice(2), rates = [], mesures = {};
+const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const verifier = (quoi, vrai) => { console.log(vrai ? 'ok  ' : 'RATÉ', quoi); if (!vrai) rates.push(quoi); };
+const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a]).toString();
+mkdirSync(sortie, { recursive: true });
+
+const appareils = Object.entries(JSON.parse(simctl('list', 'devices', 'available', '-j')).devices).filter(([k]) => k.includes('iOS')).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })).at(-1);
+const tel = appareils[1].find((d) => /^iPhone \d+ Pro$/.test(d.name)) || appareils[1].find((d) => /iPhone/.test(d.name));
+mesures.appareil = `${tel.name}, ${appareils[0].split('.').at(-1)}`;
+console.log(mesures.appareil);
+try { simctl('boot', tel.udid); } catch { /* déjà allumé */ }
+simctl('bootstatus', tel.udid, '-b');
+const photo = (n) => simctl('io', tel.udid, 'screenshot', `${sortie}/${n}.png`);
+
+const fichier = join(tmpdir(), 'pont.json'), pont = await createRequire(import.meta.url)('./faux-pont.cjs').lancer(fichier);
+const banc = spawn(resolve(exe), [resolve('ui'), fichier, '47800']);
+let dit = '', actions = '';
+banc.stdout.on('data', (d) => (dit += d));
+banc.stderr.on('data', (d) => (actions += d));
+while (!/PRET.*\n/.test(dit)) await pause(100);
+const invitation = () => { const [, port, , secret] = dit.trim().split('\n').at(-1).split(' '); return `http://127.0.0.1:${port}/#a=${secret}`; };
+
+// Safari piloté par WebDriver : le protocole que Safari fournit lui-même
+const pilote = spawn('safaridriver', ['-p', '4723'], { stdio: 'inherit' });
+await pause(2000);
+let session = '';
+async function wd(methode, chemin, corps) {
+  const r = await fetch(`http://127.0.0.1:4723${session && `/session/${session}`}${chemin}`, { method: methode, body: methode === 'POST' ? JSON.stringify(corps ?? {}) : undefined, signal: AbortSignal.timeout(120000) });
+  const v = (await r.json()).value;
+  if (v?.error) throw new Error(`${v.error} : ${v.message}`);
+  return v;
+}
+const js = (script) => wd('POST', '/execute/sync', { script, args: [] });
+async function jusqua(quoi, script, ms = 25000) {
+  for (const fin = Date.now() + ms; Date.now() < fin; await pause(400)) { const r = await js(script).catch(() => null); if (r) return r; }
+  verifier(quoi, false);
+  return null;
+}
+/** Un vrai toucher du doigt au milieu de l'élément */
+async function toucher(q) {
+  const e = Object.values(await wd('POST', '/element', { using: 'css selector', value: q }))[0];
+  await wd('POST', '/actions', { actions: [{ type: 'pointer', id: 'doigt', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, origin: { 'element-6066-11e4-a52e-4f735466cecf': e }, x: 0, y: 0 }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 60 }, { type: 'pointerUp', button: 0 }] }] });
+}
+
+try {
+  session = (await wd('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': tel.udid } } })).sessionId;
+  await wd('POST', '/url', { url: invitation() });
+  await jusqua('associé par le QR code', "return location.hash.startsWith('#k=')");
+  await pause(1500);
+  photo('01-installer');
+  mesures.agent = await js('return navigator.userAgent');
+  if (await js("return !document.querySelector('#installer').hidden")) await toucher('#in-passer');
+  await jusqua('deck affiché', "return document.querySelectorAll('.tuile').length === 12");
+  verifier('le direct arrive dans Safari', await js("return !document.body.classList.contains('coupe') && document.querySelector('#ping').textContent === '14 ms'"));
+  photo('02-deck');
+  await toucher('[data-bouton="2"]');
+  await jusqua('micro coupé au toucher', "return document.querySelector('[data-bouton=\"2\"]').classList.contains('rouge')");
+  for (const [i, n] of [[3, 'son'], [4, 'musique'], [5, 'jeu']]) {
+    await toucher(`[data-page="${n}"]`);
+    await pause(900);
+    photo(`0${i}-${n}`);
+    verifier(`${n} : sans déborder`, await js("const z = document.querySelector('#page'); return document.documentElement.scrollWidth <= innerWidth && z.scrollWidth <= z.clientWidth + 1"));
+  }
+  banc.stdin.write('jeu\n');
+  pont.partie(5);
+  await toucher('[data-page="deck"]');
+  pont.partie(0);
+  await jusqua('tracker', "return document.querySelectorAll('.joueur').length === 10 || (document.querySelector('[data-page=jeu]').click(), false)");
+  pont.partie(5);
+  await pause(3000);
+  photo('06-tracker');
+  verifier('10 joueurs sans défiler', await js("const z = document.querySelector('#page').getBoundingClientRect(); return [...document.querySelectorAll('.joueur')].every((j) => j.getBoundingClientRect().bottom <= z.bottom + 1)"));
+  mesures.eveil = await js("const v = document.querySelector('video.eveil'); return v ? { pause: v.paused, temps: v.currentTime, erreur: v.error && v.error.code } : null");
+  await pause(3000);
+  mesures.eveil_apres = await js("return document.querySelector('video.eveil')?.currentTime ?? null");
+  verifier("la vidéo qui garde l'écran allumé joue", mesures.eveil && !mesures.eveil.pause && mesures.eveil_apres !== mesures.eveil.temps);
+  await wd('POST', '/refresh');
+  await jusqua('relié après rechargement', "return !document.body.classList.contains('coupe') && !document.querySelector('#app').hidden && document.querySelector('#page').children.length > 0");
+  mesures.actions = actions.trim().split('\n');
+} catch (e) {
+  rates.push(e.message);
+  try { photo('98-echec'); } catch { /* pas d'image */ }
+}
+try { if (session) await wd('DELETE', ''); } catch { /* fini de toute façon */ }
+// Sans pilote : la page ouverte comme par l'appareil photo, puis la barre d'accueil
+try { banc.stdin.write('code\n'); await pause(500); simctl('openurl', tel.udid, invitation()); await pause(9000); photo('07-safari-normal'); } catch (e) { console.log(e.message); }
+mesures.rates = rates;
+writeFileSync(`${sortie}/essai.json`, JSON.stringify(mesures, null, 1));
+console.log(JSON.stringify(mesures, null, 1));
+pilote.kill();
+banc.kill();
+process.exit(rates.length ? 1 : 0);
