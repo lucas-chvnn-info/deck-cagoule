@@ -6,6 +6,10 @@ on:
     paths: ['ui/tel/**', 'src-tauri/noyau/**', 'scripts/essai-iphone.mjs', 'scripts/faux-pont.cjs', '.github/workflows/iphone.yml']
   workflow_dispatch:
 
+concurrency:
+  group: iphone
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

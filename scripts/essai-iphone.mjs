@@ -56,7 +56,18 @@ async function toucher(q) {
 }
 
 try {
-  session = (await wd('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': tel.udid } } })).sessionId;
+  // Le premier lancement de Safari est lent sur ces Mac : ouvert d'abord à la main, puis plusieurs essais
+  simctl('openurl', tel.udid, 'http://127.0.0.1:47800/bonjour');
+  await pause(12000);
+  for (let essai = 1; !session; essai++) {
+    try {
+      session = (await wd('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': tel.udid } } })).sessionId;
+    } catch (e) {
+      console.log(`session, essai ${essai} : ${e.message}`);
+      if (essai === 4) throw e;
+      await pause(5000);
+    }
+  }
   await wd('POST', '/url', { url: invitation() });
   await jusqua('associé par le QR code', "return location.hash.startsWith('#k=')");
   await pause(1500);
