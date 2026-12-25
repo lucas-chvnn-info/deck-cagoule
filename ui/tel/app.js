@@ -6,6 +6,7 @@ import { esc, ficheHtml, joueurs, trackerHtml } from './tracker.js';
 import { deckHtml, gereDeck, majDeck, rapidesHtml } from './deck.js';
 import { sonHtml, gereSon, majSon } from './son.js';
 import { gereMusique, majTemps, musiqueHtml } from './musique.js';
+import { doitDormir, place as placeVeille, veilleHtml } from './veille.js';
 import { noterPartie, sessionHtml, sessionLigne } from './session.js';
 import { clipNeuf, ping } from './visibles.js';
 import { accueilHtml, courbeHtml, noter } from './accueil.js';
@@ -15,7 +16,7 @@ const etat = {};
 poserIcones($('#icones'));
 
 // --- Réglages de ce téléphone ---
-const reglages = { page: 'deck', auto: true, eveil: true, vueR6: 'tracker' };
+const reglages = { page: 'deck', auto: true, eveil: true, sombre: true, vueR6: 'tracker' };
 try { Object.assign(reglages, JSON.parse(localStorage.getItem('deck-reglages') || '{}')); } catch { /* valeurs de départ */ }
 const garder = () => { try { localStorage.setItem('deck-reglages', JSON.stringify(reglages)); } catch { /* tant pis */ } };
 
@@ -151,7 +152,7 @@ function montrerSession() { ouvrirFeuille('session', session.length ? sessionHtm
 
 function montrerReglages() {
   const oui = (cle, nom, aide) => `<label class="reglage"><span><b>${nom}</b><small>${aide}</small></span><input type="checkbox" data-reglage="${cle}"${reglages[cle] ? ' checked' : ''}></label>`;
-  ouvrirFeuille('reglages', `<h2>Réglages</h2>${oui('eveil', "Garder l'écran allumé", 'Branche le téléphone : la batterie descend plus vite.')}${oui('auto', 'Suivre le jeu', 'Le tracker s’ouvre tout seul en partie.')}
+  ouvrirFeuille('reglages', `<h2>Réglages</h2>${oui('eveil', "Garder l'écran allumé", 'Branche le téléphone : la batterie descend plus vite.')}${oui('sombre', 'Horloge sombre', 'Après 5 min sans toucher, hors partie. Ménage l’écran.')}${oui('auto', 'Suivre le jeu', 'Le tracker s’ouvre tout seul en partie.')}
     <p class="discret">${esc(etat.pc?.nom || 'PC')} · version ${esc(etat.pc?.version || '?')}</p><button class="danger" data-partir>Oublier ce PC</button>`);
 }
 
@@ -186,6 +187,22 @@ document.addEventListener('avancer', (e) => { if (etat.musique?.duree) agir({ ac
 // Pas de zoom au double toucher ni en pinçant : c'est une télécommande
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault());
+
+// --- Horloge sombre ---
+let touche = Date.now();
+function veiller() {
+  const dort = !$('#app').hidden && doitDormir({ maintenant: Date.now(), touche, actif: reglages.sombre, enPartie: !!(etat.jeu?.r6 || etat.r6?.jeu?.r6) && !!joueurs(etat.tableau), feuille });
+  const v = $('#veille');
+  if (!dort) { v.hidden = true; return; }
+  const h = veilleHtml(etat), p = placeVeille(Math.floor(Date.now() / 60000));
+  if (v.dataset.html !== h) { v.dataset.html = h; v.innerHTML = h; }
+  v.style.setProperty('--x', p.x);
+  v.style.setProperty('--y', p.y);
+  v.hidden = false;
+}
+// Le toucher qui réveille ne doit appuyer sur aucun bouton : l'horloge le garde, et ne part qu'après
+document.addEventListener('pointerdown', () => { if ($('#veille').hidden) touche = Date.now(); }, true);
+$('#veille').addEventListener('click', (e) => { e.stopPropagation(); touche = Date.now(); veiller(); });
 
 // --- Association ---
 const seul = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -238,7 +255,8 @@ function demarrer() {
   liaison.suivre();
 }
 
-setInterval(() => { if (document.hidden) return; if (page === 'jeu') { if (!joueurs(etat.tableau)) dessiner(); else majRapides(); } else PAGES[page].maj?.(); }, 1000);
+document.addEventListener('visibilitychange', () => { touche = Date.now(); });
+setInterval(() => { if (document.hidden) return; veiller(); if (page === 'jeu') { if (!joueurs(etat.tableau)) dessiner(); else majRapides(); } else PAGES[page].maj?.(); }, 1000);
 
 const { invitation, jeton } = lireAncre(location.hash);
 if (invitation) associer(invitation);

@@ -10,6 +10,7 @@ const { attente, lignes, lireAncre } = await import('../ui/tel/connexion.js');
 const { clipNeuf, ping, visibles } = await import('../ui/tel/visibles.js');
 const { cumul, ficheHtml, joueurs, kdMoyen, partie, trackerHtml } = await import('../ui/tel/tracker.js');
 const { bilan, noterPartie, sessionHtml, sessionLigne } = await import('../ui/tel/session.js');
+const { DELAI, doitDormir, place, veilleHtml } = await import('../ui/tel/veille.js');
 const { accueilHtml, courbeHtml, ligne, noter, tempsJeu } = await import('../ui/tel/accueil.js');
 
 const j = (pseudo, equipe, plus = {}) => ({ pseudo, profil: `P-${pseudo}`, equipe, operateur: 'Ash', arme: 'G36C', kills: 1, mort: false, assists: 0, inflige: 50, partie: null, ...plus });
@@ -112,4 +113,13 @@ test('session : une ligne par partie, mise à jour, remise à zéro après une l
   assert.ok(sessionLigne(l).includes('1 V') && sessionHtml(l).indexOf('1 – 4') < sessionHtml(l).indexOf('4 – 2'), 'la plus récente en haut');
   assert.equal(sessionLigne([]), '');
   assert.equal(noterPartie(l, partie('c', 1, 1, 0), 16 * H).length, 1);
+});
+
+test('horloge sombre : après 5 min, jamais en partie, et elle bouge', () => {
+  const x = { maintenant: DELAI + 5, touche: 0, actif: true, enPartie: false, feuille: '' };
+  assert.equal(doitDormir(x), true);
+  for (const c of [{ touche: 100 }, { actif: false }, { enPartie: true }, { feuille: 'reglages' }]) assert.equal(doitDormir({ ...x, ...c }), false);
+  const vus = new Set(Array.from({ length: 60 }, (_, m) => JSON.stringify(place(m))));
+  assert.equal(vus.size, 60);
+  assert.ok(veilleHtml({ musique: { lecture: true, titre: '<i>' } }).includes('&lt;i&gt;') && !veilleHtml({}).includes('span'));
 });
