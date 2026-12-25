@@ -1,6 +1,7 @@
 // Deck Cagoule : le téléphone devient un deuxième écran de jeu (tracker, clips, micro, volumes, musique, lumières).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod automatique;
 mod boutons;
 mod capteurs;
 mod config;
@@ -257,6 +258,11 @@ fn applis_du_son() -> Value {
 }
 
 #[tauri::command(async)]
+fn sorties_du_son() -> Value {
+    son::lire()["sorties"].clone()
+}
+
+#[tauri::command(async)]
 fn maison_lire(a: A) -> Value {
     json!({ "adresse": a.stock.donnees.lock().unwrap().maison })
 }
@@ -377,6 +383,7 @@ fn main() {
             a.poser_boutons();
             a.pont.lancer();
             suivre(a.clone());
+            automatique::lancer(a.clone());
             ouvrir_serveur(app.handle(), &a);
             app.manage(a);
             fenetres::creer_icone(app.handle())?;
@@ -395,6 +402,7 @@ fn main() {
             boutons_garder,
             programmes,
             applis_du_son,
+            sorties_du_son,
             maison_lire,
             maison_regler,
             maison_entites,

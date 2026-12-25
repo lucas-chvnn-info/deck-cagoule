@@ -1,6 +1,6 @@
 // Fenêtre du PC : associer un téléphone, choisir ses boutons, réglages.
 import { icone, NOMS, poserIcones } from './tel/icones.js';
-import { ETAPES, GENRES, QUAND, cliquerEtape, lireSuite, deplacer, minutes, nouveauNumero, vuIlYA } from './boutons.js';
+import { ETAPES, GENRES, QUAND, SEUL, peutSeul, cliquerEtape, lireSuite, deplacer, minutes, nouveauNumero, vuIlYA } from './boutons.js';
 
 const { invoke } = window.__TAURI__.core;
 const $ = (q, d = document) => d.querySelector(q);
@@ -144,6 +144,7 @@ function editer(b, neuf = false) {
     <label class="champ"><span>Nom</span><input id="nom" maxlength="24" value="${esc(b.nom)}"></label>
     ${g.fixe ? '' : `<div class="champ"><span>Icône</span><div class="choix-icones">${NOMS.filter((n) => !['roue', 'plus', 'fermer', 'haut', 'bas', 'partager', 'poubelle', 'micro_coupe', 'muet'].includes(n)).map((n) => `<button data-icone="${n}" class="${n === b.icone ? 'actif' : ''}" aria-label="${n}">${icone(n)}</button>`).join('')}</div></div>`}
     <div class="champ"><span>Montrer</span><div class="choix">${Object.entries(QUAND).map(([k, n]) => `<button data-quand="${k}" class="${k === (b.quand || '') ? 'actif' : ''}">${n}</button>`).join('')}</div></div>
+    <div class="champ" id="seul"${peutSeul(b) ? '' : ' hidden'}><span>Tout seul</span><div class="choix">${Object.entries(SEUL).map(([k, n]) => `<button data-seul="${k}" class="${k === (b.seul || '') ? 'actif' : ''}">${n}</button>`).join('')}</div></div>
     <div class="pied">${neuf ? '' : '<button class="danger" data-supprimer>Supprimer</button>'}<button class="principal" data-garder>${neuf ? 'Ajouter' : 'Garder'}</button></div>`);
   if (b.genre === 'suite') dessinerSuite();
   else if (g.cible && b.genre !== 'site') chargerCibles(b.genre);
@@ -161,6 +162,7 @@ async function chargerCibles(genre) {
   choixCible = [];
   try {
     if (genre === 'lancer') choixCible = (await invoke('programmes')).map((p) => ({ id: p.chemin, nom: p.nom }));
+    else if (genre === 'sortie') choixCible = [{ id: '', nom: 'La suivante' }, ...await invoke('sorties_du_son')];
     else if (genre === 'lumiere') choixCible = await invoke('maison_entites');
     else {
       choixCible = (await invoke('applis_du_son')).map((a) => ({ id: a.id, nom: a.nom }));
@@ -174,7 +176,7 @@ async function chargerCibles(genre) {
 
 function dessinerCibles() {
   const f = $('#filtre')?.value.trim().toLowerCase() || '', l = choixCible.map((c, i) => ({ ...c, i })).filter((c) => c.nom.toLowerCase().includes(f)).slice(0, 200);
-  if ($('#liste')) $('#liste').innerHTML = l.map((c) => `<button data-cible="${c.i}" class="${c.id === edite?.cible ? 'actif' : ''}">${esc(c.nom)}</button>`).join('') || '<p class="discret">Rien trouvé.</p>';
+  if ($('#liste')) $('#liste').innerHTML = l.map((c) => `<button data-cible="${c.i}" class="${c.id === (edite?.cible || '') ? 'actif' : ''}">${esc(c.nom)}</button>`).join('') || '<p class="discret">Rien trouvé.</p>';
 }
 
 async function validerBouton() {
@@ -183,7 +185,8 @@ async function validerBouton() {
   if ($('#cible')) { b.cible = $('#cible').value.trim(); if (b.cible && !/^https?:\/\//.test(b.cible)) b.cible = `https://${b.cible}`; }
   if ($('#valeur')) b.valeur = Number($('#valeur').value);
   if ($('#secondes')) b.secondes = Math.max(1, Math.min(3600, Math.round(Number($('#secondes').value)) || 45));
-  if (GENRES[b.genre].cible && !b.cible) return toast('Choisis d’abord ce qu’il doit faire.', true);
+  if (!peutSeul(b)) b.seul = '';
+  if (GENRES[b.genre].cible && !b.cible && !GENRES[b.genre].libre) return toast('Choisis d’abord ce qu’il doit faire.', true);
   if (await garder(neuf ? [...boutons, b] : boutons.map((x) => (x.id === b.id ? b : x)))) fermer();
 }
 
@@ -216,12 +219,14 @@ document.addEventListener('click', async (e) => {
   else if (d.id) editer(boutons.find((x) => x.id === d.id));
   else if (d.etape && edite) { edite.cible = cliquerEtape(edite.cible, boutons.find((x) => x.id === d.etape)); dessinerSuite(); }
   else if ('quand' in d && edite) { edite.quand = d.quand; for (const x of b.parentElement.children) x.classList.toggle('actif', x === b); }
+  else if ('seul' in d && edite) { edite.seul = d.seul; for (const x of b.parentElement.children) x.classList.toggle('actif', x === b); }
   else if (d.icone && edite) { edite.icone = d.icone; for (const x of b.parentElement.children) x.classList.toggle('actif', x === b); }
   else if (d.cible) {
-    const c = choixCible[d.cible], ancien = choixCible.find((x) => x.id === edite.cible)?.nom || GENRES[edite.genre].court || GENRES[edite.genre].nom;
+    const c = choixCible[d.cible], g = GENRES[edite.genre], nomDe = (x) => (x?.id ? x.nom : g.court || g.nom), ancien = nomDe(choixCible.find((x) => x.id === edite.cible));
     // Le nom suit le choix, sauf s'il a été écrit à la main
-    if ($('#nom').value === ancien.slice(0, 24) || !$('#nom').value) $('#nom').value = c.nom.slice(0, 24);
+    if ($('#nom').value === ancien.slice(0, 24) || !$('#nom').value) $('#nom').value = nomDe(c).slice(0, 24);
     edite.cible = c.id;
+    $('#seul').hidden = !peutSeul(edite);
     dessinerCibles();
   } else if ('garder' in d) validerBouton();
   else if ('supprimer' in d) { if (await garder(boutons.filter((x) => x.id !== edite.id))) fermer(); }

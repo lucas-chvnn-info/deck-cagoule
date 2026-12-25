@@ -21,11 +21,15 @@ pub struct Bouton {
     pub valeur: u8,
     /// Montré : toujours (vide), seulement « jeu » ou seulement « hors » jeu
     pub quand: String,
+    /// Part tout seul : jamais (vide), quand un « jeu » s'ouvre, ou à sa « fin »
+    pub seul: String,
 }
 
 pub const GENRES: [&str; 16] = ["clip", "micro", "son", "sortie", "appli_muette", "pause", "suivant", "precedent", "chrono", "lancer", "site", "lumiere", "verrouiller", "veille", "suite", "niveau"];
 /// Ce qu'une suite peut enchaîner : ni une autre suite (boucle), ni le compte à rebours (il vit sur le téléphone), ni la veille
 const DANS_UNE_SUITE: [&str; 13] = ["clip", "micro", "son", "sortie", "appli_muette", "pause", "suivant", "precedent", "lancer", "site", "lumiere", "verrouiller", "niveau"];
+/// Ce qui peut partir tout seul : jamais une bascule, dont le résultat dépendrait d'avant
+const TOUT_SEUL: [&str; 5] = ["suite", "niveau", "sortie", "lancer", "site"];
 
 impl Bouton {
     /// Étapes d'une suite, « b8+,b2-,b10 » : numéro du bouton, puis allumer (+), éteindre ou couper (-), ou simple appui
@@ -51,7 +55,8 @@ impl Bouton {
             "suite" => (1..=12).contains(&self.etapes().len()),
             _ => true,
         };
-        GENRES.contains(&self.genre.as_str()) && ["", "jeu", "hors"].contains(&self.quand.as_str()) && cible && !self.id.is_empty() && !self.nom.trim().is_empty() && self.nom.chars().count() <= 24 && self.cible.len() <= 600
+        let seul = self.seul.is_empty() || (matches!(self.seul.as_str(), "jeu" | "fin") && TOUT_SEUL.contains(&self.genre.as_str()) && (self.genre != "sortie" || !self.cible.is_empty()));
+        GENRES.contains(&self.genre.as_str()) && seul && ["", "jeu", "hors"].contains(&self.quand.as_str()) && cible && !self.id.is_empty() && !self.nom.trim().is_empty() && self.nom.chars().count() <= 24 && self.cible.len() <= 600
     }
 }
 
@@ -69,7 +74,7 @@ fn boutons_de_depart() -> Vec<Bouton> {
     ]
     .into_iter()
     .enumerate()
-    .map(|(i, (genre, nom, icone, cible))| Bouton { id: format!("b{}", i + 1), genre: genre.into(), nom: nom.into(), icone: icone.into(), cible: cible.into(), secondes: 45, valeur: 0, quand: String::new() })
+    .map(|(i, (genre, nom, icone, cible))| Bouton { id: format!("b{}", i + 1), genre: genre.into(), nom: nom.into(), icone: icone.into(), cible: cible.into(), secondes: 45, valeur: 0, quand: String::new(), seul: String::new() })
     .collect()
 }
 
@@ -117,13 +122,15 @@ mod tests {
     fn boutons_valables_et_discrets() {
         let l = boutons_de_depart();
         assert!(l.iter().all(Bouton::valable));
-        let b = |genre: &str, cible: &str| Bouton { id: "x".into(), genre: genre.into(), nom: "Essai".into(), icone: "appli".into(), cible: cible.into(), secondes: 0, valeur: 0, quand: String::new() };
+        let b = |genre: &str, cible: &str| Bouton { id: "x".into(), genre: genre.into(), nom: "Essai".into(), icone: "appli".into(), cible: cible.into(), secondes: 0, valeur: 0, quand: String::new(), seul: String::new() };
         assert!(!b("site", "file:///c:/x").valable() && !b("site", "javascript:1").valable() && !b("lancer", "").valable() && !b("commande", "x").valable());
         assert!(b("site", "https://exemple.ch").valable());
         assert!(!Bouton { quand: "x".into(), ..b("clip", "") }.valable() && Bouton { quand: "jeu".into(), ..b("clip", "") }.valable());
         assert_eq!(b("suite", "b8+,b2-,b10").etapes(), [("b8", Some(true)), ("b2", Some(false)), ("b10", None)]);
         assert!(b("suite", "b1").valable() && !b("suite", "").valable() && !b("suite", ",").valable() && !b("suite", "b1").enchainable());
         assert!(b("niveau", "general").valable() && !Bouton { valeur: 101, ..b("niveau", "general") }.valable());
+        let seul = |genre: &str, cible: &str, seul: &str| Bouton { seul: seul.into(), ..b(genre, cible) }.valable();
+        assert!(seul("suite", "b1", "jeu") && seul("sortie", "a", "fin") && !seul("sortie", "", "jeu") && !seul("micro", "", "jeu") && !seul("suite", "b1", "x"));
         // Un fichier de la 1.0.0 n'a pas « quand »
         assert!(serde_json::from_str::<Bouton>(r#"{"id":"b1","genre":"clip","nom":"Clip","icone":"clip","cible":"","secondes":45}"#).unwrap().valable());
         assert!(!b("lancer", r"C:\Secret\x.exe").public().to_string().contains("Secret"), "le chemin reste sur le PC");

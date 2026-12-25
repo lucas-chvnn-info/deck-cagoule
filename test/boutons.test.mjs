@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { ETAPES, GENRES, cliquerEtape, deplacer, lireSuite, minutes, nouveauNumero, vuIlYA } from '../ui/boutons.js';
+import { ETAPES, GENRES, peutSeul, cliquerEtape, deplacer, lireSuite, minutes, nouveauNumero, vuIlYA } from '../ui/boutons.js';
 import { NOMS } from '../ui/tel/icones.js';
 
 test('les genres sont les mêmes dans l’app et dans la fenêtre', async () => {
@@ -48,4 +48,10 @@ test('suite : étapes au clic, dans l’ordre', async () => {
   assert.equal(cliquerEtape(cliquerEtape(c, lumiere), clip), '');
   const rust = await readFile(new URL('../src-tauri/src/config.rs', import.meta.url), 'utf8');
   assert.deepEqual(Object.keys(ETAPES).sort(), /DANS_UNE_SUITE: \[&str; \d+\] = \[([^\]]+)\]/.exec(rust)[1].match(/"(\w+)"/g).map((x) => x.slice(1, -1)).sort());
+});
+
+test('jamais une bascule toute seule', () => {
+  for (const genre of ['suite', 'niveau', 'lancer', 'site']) assert.ok(peutSeul({ genre, cible: 'x' }), genre);
+  assert.ok(peutSeul({ genre: 'sortie', cible: 'casque' }) && !peutSeul({ genre: 'sortie', cible: '' }));
+  for (const genre of ['micro', 'son', 'clip', 'pause', 'veille', 'lumiere']) assert.ok(!peutSeul({ genre, cible: 'x' }), genre);
 });

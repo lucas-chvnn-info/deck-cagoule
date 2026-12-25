@@ -9,7 +9,7 @@ Ton téléphone devient un deuxième écran de jeu : le tracker de Rainbow Six e
 <sub>Captures faites avec des joueurs et un PC inventés.</sub>
 
 - **Jeu** : les 10 joueurs de ta partie de Rainbow Six (rang, KD, victoires, groupes, saisons, agents préférés), avec [R6 Cagoule](https://github.com/lucas-chvnn-info/r6-cagoule/releases/latest) 1.89.0 ou plus récent ouvert sur le PC. Hors partie : l'heure et l'état du PC.
-- **Deck** : clip, micro, Discord muet, volumes réglés d'avance, casque ou enceintes, lumières Home Assistant, programmes, sites, compte à rebours, verrouillage, veille, et des suites qui en enchaînent plusieurs. Glisser le doigt sur Son ou Discord règle le volume, même sous le tracker. Un bouton peut n'apparaître qu'en jeu, ou seulement hors jeu. Tu les ranges sur le PC.
+- **Deck** : clip, micro, Discord muet, volumes réglés d'avance, casque ou enceintes, lumières Home Assistant, programmes, sites, compte à rebours, verrouillage, veille, et des suites qui en enchaînent plusieurs. Glisser le doigt sur Son ou Discord règle le volume, même sous le tracker. Une suite, un volume, une sortie de son, un programme ou un site peuvent aussi partir tout seuls quand un jeu s'ouvre ou se ferme. Un bouton peut n'apparaître qu'en jeu, ou seulement hors jeu. Tu les ranges sur le PC.
 - **Ping** et état du PC : processeur, carte graphique, températures (avec HWiNFO ou Core Temp pour le processeur), et leur courbe sur 10 minutes.
 - **Son** : une barre de volume par application.
 - **Musique** : pochette, titre et commandes, avec tout ce que Windows sait piloter (Spotify, YouTube…).

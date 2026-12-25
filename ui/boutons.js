@@ -7,7 +7,7 @@ export const GENRES = {
   appli_muette: { nom: 'Couper une application', court: 'Muet', icone: 'discord', cible: 'Application', aide: 'Discord ou un jeu en silence. Glisse le doigt dessus pour régler son volume.' },
   son: { nom: 'Son du PC', court: 'Son', icone: 'son', fixe: true, aide: 'Coupe et remet tout le son. Glisse le doigt dessus pour régler le volume.' },
   niveau: { nom: 'Régler un volume', court: 'Volume', icone: 'son', cible: 'Volume de', aide: 'Met une application, ou tout le PC, au volume choisi.' },
-  sortie: { nom: 'Casque ou enceintes', court: 'Sortie', icone: 'casque', aide: 'Passe à la sortie de son suivante.' },
+  sortie: { nom: 'Casque ou enceintes', court: 'Sortie', icone: 'casque', cible: 'Passer à', libre: true, aide: 'Passe à la sortie choisie, ou à la suivante.' },
   pause: { nom: 'Lecture et pause', court: 'Musique', icone: 'musique', fixe: true, aide: 'Spotify, YouTube, et tout ce que Windows sait commander.' },
   suivant: { nom: 'Morceau suivant', court: 'Suivant', icone: 'suivant', aide: 'Passe au morceau suivant.' },
   precedent: { nom: 'Morceau précédent', court: 'Précédent', icone: 'precedent', aide: 'Revient au morceau d’avant.' },
@@ -47,6 +47,10 @@ export function cliquerEtape(cible, b) {
 
 /** Quand montrer un bouton sur le téléphone */
 export const QUAND = { '': 'Toujours', jeu: 'En jeu', hors: 'Hors jeu' };
+
+/** Boutons qui peuvent partir tout seuls. Jamais une bascule : son résultat dépendrait d'avant */
+export const SEUL = { '': 'Non', jeu: 'Jeu ouvert', fin: 'Jeu fermé' };
+export const peutSeul = (b) => ['suite', 'niveau', 'lancer', 'site'].includes(b.genre) || (b.genre === 'sortie' && !!b.cible);
 
 export const minutes = (s) => (s == null ? '' : `Valable encore ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
 

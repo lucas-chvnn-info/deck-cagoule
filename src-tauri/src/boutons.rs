@@ -16,7 +16,7 @@ fn ouvrir(quoi: &str) -> Result<(), String> {
 }
 
 /// `voulu` : dans une suite, allumer ou rouvrir (vrai), éteindre ou couper (faux) ; sinon l'inverse de maintenant
-fn appuyer(a: &Appli, b: &Bouton, voulu: Option<bool>) -> Result<String, String> {
+pub fn appuyer(a: &Appli, b: &Bouton, voulu: Option<bool>) -> Result<String, String> {
     let muet = voulu.map(|v| !v);
     match b.genre.as_str() {
         "clip" => return a.pont.clip(),
@@ -28,7 +28,7 @@ fn appuyer(a: &Appli, b: &Bouton, voulu: Option<bool>) -> Result<String, String>
             // Un volume réglé sur une application muette ne s'entendrait pas
             son::muet(&b.cible, Some(b.valeur == 0))?;
         }
-        "sortie" => return son::sortie(None),
+        "sortie" => return son::sortie((!b.cible.is_empty()).then_some(b.cible.as_str())),
         "pause" => musique::commander(Musique::Pause)?,
         "suivant" => musique::commander(Musique::Suivant)?,
         "precedent" => musique::commander(Musique::Precedent)?,

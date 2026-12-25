@@ -1,7 +1,7 @@
 // Essai de la vraie app sur un vrai Windows (CI) : la fenêtre s'ouvre, un « téléphone » (Edge en taille iPhone)
 // s'associe par le QR code, puis commande le PC. node scripts/essai-windows.mjs <exe> <dossier des captures>
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
@@ -119,6 +119,21 @@ try {
   await pause(600);
   mesures.suite = await agir({ action: 'bouton', id: 'b11' });
   verifier('suite : dit ce qui a raté', !mesures.suite.ok && /Micro/.test(mesures.suite.message));
+  // Un jeu (faux : un programme qui dort, nommé comme Counter-Strike 2) s'ouvre puis se ferme : les boutons partent tout seuls
+  const la = (n) => join(process.env.TEMP, `deck-${n}.txt`), marque = (n) => { const f = join(process.env.TEMP, `deck-${n}.cmd`); writeFileSync(f, `@echo fait> "${la(n)}"\r\n@exit\r\n`); rmSync(la(n), { force: true }); return f; };
+  await p.evaluate(async (jeu, fin) => {
+    const { invoke } = window.__TAURI__.core, b = (id, cible, seul) => ({ id, genre: 'lancer', nom: `Essai ${seul}`, icone: 'appli', cible, secondes: 0, valeur: 0, quand: '', seul });
+    await invoke('boutons_garder', { boutons: [...await invoke('boutons_lire'), b('b20', jeu, 'jeu'), b('b21', fin, 'fin')] });
+  }, marque('jeu'), marque('fin'));
+  await pause(6000);
+  const faux = join(process.env.TEMP, 'cs2.exe');
+  copyFileSync('C:\\Windows\\System32\\PING.EXE', faux);
+  const jeu = spawn(faux, ['-n', '600', '127.0.0.1'], { stdio: 'ignore' });
+  verifier('jeu ouvert : le bouton part tout seul', await jusqua('Bouton du jeu', () => existsSync(la('jeu')), 25000));
+  verifier('annoncé sur le téléphone', await jusqua('Annonce', () => t.evaluate(() => /Essai jeu : fait tout seul/.test(document.querySelector('#toast').textContent)), 5000));
+  verifier('pas encore celui de la fin', !existsSync(la('fin')));
+  jeu.kill();
+  verifier('jeu fermé : l’autre part tout seul', await jusqua('Bouton de fin', () => existsSync(la('fin')), 25000));
   await clic('#roue');
   await pause(700);
   await p.screenshot({ path: `${sortie}/09-reglages.png` });

@@ -99,7 +99,7 @@ let session = [];
 try { session = JSON.parse(localStorage.getItem('deck-session') || '[]'); } catch { /* repart de zéro */ }
 if (!Array.isArray(session)) session = [];
 
-let enJeu = null, nouvellePartie = '', dernierClip;
+let enJeu = null, nouvellePartie = '', dernierClip, dernierSeul;
 function recu(cles) {
   document.body.classList.remove('attente');
   if (cles.includes('materiel')) noter(etat.materiel);
@@ -112,6 +112,8 @@ function recu(cles) {
     if (c) { toast(c); vibrer(); }
     dernierClip = etat.r6.clips?.dernier?.id ?? null;
   }
+  if (dernierSeul !== undefined && etat.automatique && etat.automatique.fois !== dernierSeul) toast(etat.automatique.texte);
+  dernierSeul = etat.automatique?.fois ?? null;
   const jeu = etat.jeu?.nom || etat.r6?.jeu?.nom || null, r6 = !!(etat.jeu?.r6 || etat.r6?.jeu?.r6), lui = etat.tableau?.manches?.at?.(-1)?.partie || etat.tableau?.lobby?.partie || '';
   // La page suit le jeu : le tracker dès que R6 a une partie, le deck quand le jeu se ferme. Jamais deux fois pour la même partie.
   if (reglages.auto) {
