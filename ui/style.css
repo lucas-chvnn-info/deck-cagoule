@@ -7,7 +7,7 @@ button { font: inherit; color: inherit; background: var(--carte2); border: 1px s
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--clair); outline-offset: 1px; }
 .principal { background: var(--accent); border-color: transparent; font-weight: 600; } .principal:hover { background: #3f7cf5; } .danger { color: var(--rouge); }
 .i { width: 22px; height: 22px; display: block; }
-input:not([type=checkbox]) { font: inherit; color: inherit; width: 100%; background: var(--fond); border: 1px solid var(--bordure); border-radius: 11px; padding: 10px 13px; user-select: text; }
+input:not([type=checkbox], [type=range]) { font: inherit; color: inherit; width: 100%; background: var(--fond); border: 1px solid var(--bordure); border-radius: 11px; padding: 10px 13px; user-select: text; }
 header { display: flex; align-items: center; gap: 13px; padding: 16px 22px 12px; } header > div { flex: 1; } .rond { width: 42px; height: 42px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: var(--discret); }
 main { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; padding: 4px 22px 22px; min-height: 0; }
 .carte { background: var(--panneau); border: 1px solid var(--bordure); border-radius: 18px; padding: 18px; overflow: auto; min-height: 0; } .tete { display: grid; gap: 2px; margin-bottom: 14px; }
@@ -40,3 +40,4 @@ main { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; pa
 #feuille .champ ~ .pied { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 12px 22px 18px; background: var(--panneau); }
 * { scrollbar-width: thin; scrollbar-color: #494c53 transparent; }
 .alerte { display: grid; gap: 9px; justify-items: start; } .alerte button { padding: 6px 12px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }

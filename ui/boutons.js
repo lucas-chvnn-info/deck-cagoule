@@ -6,6 +6,7 @@ export const GENRES = {
   micro: { nom: 'Micro', icone: 'micro', fixe: true, aide: 'Coupe le micro pour tout le PC : Discord et le jeu.' },
   appli_muette: { nom: 'Couper une application', court: 'Muet', icone: 'discord', cible: 'Application', aide: 'Discord ou un jeu en silence, sans toucher au reste.' },
   son: { nom: 'Son du PC', court: 'Son', icone: 'son', fixe: true, aide: 'Coupe et remet tout le son.' },
+  niveau: { nom: 'Régler un volume', court: 'Volume', icone: 'son', cible: 'Volume de', aide: 'Met une application, ou tout le PC, au volume choisi.' },
   sortie: { nom: 'Casque ou enceintes', court: 'Sortie', icone: 'casque', aide: 'Passe à la sortie de son suivante.' },
   pause: { nom: 'Lecture et pause', court: 'Musique', icone: 'musique', fixe: true, aide: 'Spotify, YouTube, et tout ce que Windows sait commander.' },
   suivant: { nom: 'Morceau suivant', court: 'Suivant', icone: 'suivant', aide: 'Passe au morceau suivant.' },
@@ -29,7 +30,7 @@ export function nouveauNumero(l) {
 
 /** Ce qu'une suite peut faire de chaque genre : [signe, texte]. Les autres genres n'y ont pas leur place. */
 const SIMPLE = [['', 'Oui']], LUMIERE = [['+', 'Allumer'], ['-', 'Éteindre']], SON = [['-', 'Couper'], ['+', 'Rouvrir']];
-export const ETAPES = { clip: SIMPLE, sortie: SIMPLE, pause: SIMPLE, suivant: SIMPLE, precedent: SIMPLE, lancer: SIMPLE, site: SIMPLE, verrouiller: SIMPLE, lumiere: LUMIERE, micro: SON, son: SON, appli_muette: SON };
+export const ETAPES = { clip: SIMPLE, sortie: SIMPLE, pause: SIMPLE, suivant: SIMPLE, precedent: SIMPLE, lancer: SIMPLE, site: SIMPLE, verrouiller: SIMPLE, niveau: SIMPLE, lumiere: LUMIERE, micro: SON, son: SON, appli_muette: SON };
 
 export const lireSuite = (cible) => cible.split(',').filter(Boolean).map((e) => ({ id: e.replace(/[+-]$/, ''), signe: /[+-]$/.exec(e)?.[0] || '' }));
 

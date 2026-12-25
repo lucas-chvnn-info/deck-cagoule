@@ -23,6 +23,11 @@ fn appuyer(a: &Appli, b: &Bouton, voulu: Option<bool>) -> Result<String, String>
         "micro" => return son::micro(muet).map(|m| if m { "Micro coupé" } else { "Micro ouvert" }.into()),
         "son" => son::muet("general", muet)?,
         "appli_muette" => son::muet(&b.cible, muet)?,
+        "niveau" => {
+            son::volume(&b.cible, b.valeur)?;
+            // Un volume réglé sur une application muette ne s'entendrait pas
+            son::muet(&b.cible, Some(b.valeur == 0))?;
+        }
         "sortie" => return son::sortie(None),
         "pause" => musique::commander(Musique::Pause)?,
         "suivant" => musique::commander(Musique::Suivant)?,

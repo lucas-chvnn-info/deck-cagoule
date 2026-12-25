@@ -11,6 +11,7 @@ export function apparence(b, e, maintenant = Date.now()) {
     case 'micro': return { rouge: !!son.micro?.muet, icone: son.micro?.muet ? 'micro_coupe' : 'micro', sous: !son.micro ? 'Aucun micro' : son.micro.muet ? 'Coupé' : 'Ouvert' };
     case 'son': return { rouge: !!son.muet, icone: son.muet ? 'muet' : 'son', sous: son.muet ? 'Coupé' : son.volume != null ? `${son.volume} %` : '' };
     case 'appli_muette': { const a = son.applis?.find((x) => x.id === b.cible); return { rouge: !!a?.muet, eteint: !a, icone: b.icone, sous: !a ? 'Fermé' : a.muet ? 'Muet' : `${a.volume} %` }; }
+    case 'niveau': return { icone: b.icone, sous: `${b.valeur} %` };
     case 'sortie': return { icone: b.icone, sous: son.sorties?.find((s) => s.id === son.sortie)?.nom || '' };
     case 'pause': return { actif: !!m?.lecture, eteint: !m, icone: m?.lecture ? 'pause' : 'lecture', sous: m?.titre || '' };
     case 'suivant': case 'precedent': return { eteint: !m, icone: b.icone, sous: '' };

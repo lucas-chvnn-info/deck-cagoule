@@ -140,6 +140,7 @@ function editer(b, neuf = false) {
   feuille(`<h2>${neuf ? g.nom : esc(b.nom)}</h2><p class="discret">${g.aide}</p>
     ${g.cible ? `<div class="champ"><span>${g.cible}</span>${b.genre === 'site' ? `<input id="cible" placeholder="https://" value="${esc(b.cible)}">` : b.genre === 'suite' ? '<div class="etapes-suite" id="suite"></div>' : `<input id="filtre" placeholder="Chercher"><div class="liste" id="liste"><p class="discret">Recherche…</p></div>`}</div>` : ''}
     ${b.genre === 'chrono' ? `<label class="champ"><span>Secondes</span><input id="secondes" type="number" min="1" max="3600" value="${b.secondes || 45}"></label>` : ''}
+    ${b.genre === 'niveau' ? `<label class="champ"><span>Volume : <b id="val">${b.valeur ?? 30}</b> %</span><input id="valeur" type="range" min="0" max="100" value="${b.valeur ?? 30}"></label>` : ''}
     <label class="champ"><span>Nom</span><input id="nom" maxlength="24" value="${esc(b.nom)}"></label>
     ${g.fixe ? '' : `<div class="champ"><span>Icône</span><div class="choix-icones">${NOMS.filter((n) => !['roue', 'plus', 'fermer', 'haut', 'bas', 'partager', 'poubelle', 'micro_coupe', 'muet'].includes(n)).map((n) => `<button data-icone="${n}" class="${n === b.icone ? 'actif' : ''}" aria-label="${n}">${icone(n)}</button>`).join('')}</div></div>`}
     <div class="champ"><span>Montrer</span><div class="choix">${Object.entries(QUAND).map(([k, n]) => `<button data-quand="${k}" class="${k === (b.quand || '') ? 'actif' : ''}">${n}</button>`).join('')}</div></div>
@@ -164,6 +165,7 @@ async function chargerCibles(genre) {
     else {
       choixCible = (await invoke('applis_du_son')).map((a) => ({ id: a.id, nom: a.nom }));
       if (!choixCible.some((a) => a.id === 'discord.exe')) choixCible.push({ id: 'discord.exe', nom: 'Discord' });
+      if (genre === 'niveau') choixCible.unshift({ id: 'general', nom: 'Tout le PC' });
     }
     if (edite?.cible && !choixCible.some((c) => c.id === edite.cible)) choixCible.unshift({ id: edite.cible, nom: edite.nom });
     dessinerCibles();
@@ -179,6 +181,7 @@ async function validerBouton() {
   const { neuf, ...b } = edite;
   b.nom = $('#nom').value.trim() || GENRES[b.genre].nom.slice(0, 24);
   if ($('#cible')) { b.cible = $('#cible').value.trim(); if (b.cible && !/^https?:\/\//.test(b.cible)) b.cible = `https://${b.cible}`; }
+  if ($('#valeur')) b.valeur = Number($('#valeur').value);
   if ($('#secondes')) b.secondes = Math.max(1, Math.min(3600, Math.round(Number($('#secondes').value)) || 45));
   if (GENRES[b.genre].cible && !b.cible) return toast('Choisis d’abord ce qu’il doit faire.', true);
   if (await garder(neuf ? [...boutons, b] : boutons.map((x) => (x.id === b.id ? b : x)))) fermer();
@@ -209,7 +212,7 @@ document.addEventListener('click', async (e) => {
     await invoke('telephone_oublier', { id: d.oublier });
     relire();
   } else if ('ajouter' in d) choisirGenre();
-  else if (d.genre) { const g = GENRES[d.genre]; editer({ id: nouveauNumero(boutons), genre: d.genre, nom: g.court || g.nom, icone: g.icone, cible: '', secondes: 45 }, true); }
+  else if (d.genre) { const g = GENRES[d.genre]; editer({ id: nouveauNumero(boutons), genre: d.genre, nom: g.court || g.nom, icone: g.icone, cible: '', secondes: 45, valeur: 30 }, true); }
   else if (d.id) editer(boutons.find((x) => x.id === d.id));
   else if (d.etape && edite) { edite.cible = cliquerEtape(edite.cible, boutons.find((x) => x.id === d.etape)); dessinerSuite(); }
   else if ('quand' in d && edite) { edite.quand = d.quand; for (const x of b.parentElement.children) x.classList.toggle('actif', x === b); }
@@ -243,7 +246,7 @@ document.addEventListener('change', async (e) => {
   const cle = e.target.dataset?.reglage;
   if (cle) await invoke('reglage_garder', { cle, actif: e.target.checked }).catch((x) => { e.target.checked = !e.target.checked; toast(x, true); });
 });
-document.addEventListener('input', (e) => { if (e.target.id === 'filtre') dessinerCibles(); });
+document.addEventListener('input', (e) => { if (e.target.id === 'filtre') dessinerCibles(); if (e.target.id === 'valeur') $('#val').textContent = e.target.value; });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermer(); if (e.key === 'Enter' && edite && e.target.matches('input:not(#filtre)')) validerBouton(); });
 document.addEventListener('contextmenu', (e) => { if (!e.target.matches('input')) e.preventDefault(); });
 
