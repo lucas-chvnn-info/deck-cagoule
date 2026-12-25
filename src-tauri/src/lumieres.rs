@@ -110,18 +110,51 @@ pub fn regler(base: &str, entite: &str, voulu: Option<bool>) -> Result<(), Strin
     appel("POST", base, &format!("/api/services/{genre}/{service}"), &j, &json!({ "entity_id": entite }).to_string()).map(|_| ())
 }
 
-pub fn allumee(base: &str, entite: &str) -> Option<bool> {
-    entite_valable(entite)?;
-    let v = appel("GET", base, &format!("/api/states/{entite}"), &jeton()?, "").ok()?;
-    match v["state"].as_str()? {
-        "unavailable" => None,
-        e => Some(e == "on"),
+/// Intensité de 0 à 100 ; 0 éteint
+pub fn intensite(base: &str, entite: &str, valeur: u8) -> Result<(), String> {
+    if entite_valable(entite) != Some("light") {
+        return Err("Cette lumière ne se règle pas.".into());
     }
+    if valeur == 0 {
+        return regler(base, entite, Some(false));
+    }
+    let j = jeton().ok_or("Règle Home Assistant sur le PC.")?;
+    appel("POST", base, "/api/services/light/turn_on", &j, &json!({ "entity_id": entite, "brightness_pct": valeur.min(100) }).to_string()).map(|_| ())
+}
+
+/// { allumee, intensite } ; intensité de 0 à 100, seulement pour une lumière qui se règle
+fn comprendre(v: &Value) -> Option<Value> {
+    let allumee = match v["state"].as_str()? {
+        "unavailable" => return None,
+        e => e == "on",
+    };
+    let a = &v["attributes"];
+    let reglable = a["supported_color_modes"].as_array().is_some_and(|m| m.iter().any(|x| !matches!(x.as_str(), Some("onoff" | "unknown") | None)));
+    // Une lumière au minimum reste allumée : jamais 0 tant qu'elle éclaire
+    let n = if allumee { a["brightness"].as_f64().map_or(100, |b| ((b / 2.55).round() as u8).clamp(1, 100)) } else { 0 };
+    Some(json!({ "allumee": allumee, "intensite": reglable.then_some(n) }))
+}
+
+pub fn lire(base: &str, entite: &str) -> Option<Value> {
+    entite_valable(entite)?;
+    comprendre(&appel("GET", base, &format!("/api/states/{entite}"), &jeton()?, "").ok()?)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn intensites() {
+        let l = |etat: &str, modes: Value, b: Value| comprendre(&json!({ "state": etat, "attributes": { "supported_color_modes": modes, "brightness": b } }));
+        assert_eq!(l("on", json!(["brightness"]), json!(128)), Some(json!({ "allumee": true, "intensite": 50 })));
+        assert_eq!(l("on", json!(["color_temp", "xy"]), json!(1)), Some(json!({ "allumee": true, "intensite": 1 })));
+        assert_eq!(l("off", json!(["hs"]), Value::Null), Some(json!({ "allumee": false, "intensite": 0 })));
+        assert_eq!(l("on", json!(["onoff"]), Value::Null), Some(json!({ "allumee": true, "intensite": null })));
+        assert_eq!(l("unavailable", json!(["hs"]), Value::Null), None);
+        assert_eq!(comprendre(&json!({ "state": "on" })), Some(json!({ "allumee": true, "intensite": null })), "une prise");
+        assert!(intensite("http://127.0.0.1:1", "switch.x", 50).is_err());
+    }
 
     #[test]
     fn adresses_et_entites() {

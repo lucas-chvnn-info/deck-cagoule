@@ -20,9 +20,10 @@ export function visibles(e) {
   return e.boutons?.filter((b) => !b.quand || (b.quand === 'jeu') === enJeu);
 }
 
-/** Volume qu'une tuile règle en glissant dessus : { cible, volume, muet }, ou rien */
+/** Ce qu'une tuile règle en glissant dessus : { cible, volume, muet } pour un son, { lumiere, volume } pour une lampe, ou rien */
 export function volumeDe(b, e) {
   if (b?.genre === 'son') return e.son?.volume == null ? null : { cible: 'general', volume: e.son.volume, muet: !!e.son.muet };
+  if (b?.genre === 'lumiere') { const l = e.lumieres?.[b.id]; return l?.intensite == null ? null : { lumiere: b.id, volume: l.intensite, muet: false }; }
   const a = b?.genre === 'appli_muette' && e.son?.applis?.find((x) => x.id === b.cible);
   return a ? { cible: a.id, volume: a.volume, muet: !!a.muet } : null;
 }

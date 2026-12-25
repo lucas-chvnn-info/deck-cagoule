@@ -131,6 +131,9 @@ test('tuiles de volume : seulement le son du PC et une application ouverte', () 
   assert.deepEqual(volumeDe({ genre: 'appli_muette', cible: 'discord.exe' }, e), { cible: 'discord.exe', volume: 65, muet: true });
   for (const b of [{ genre: 'appli_muette', cible: 'absente.exe' }, { genre: 'micro' }, undefined]) assert.equal(volumeDe(b, e), null);
   assert.equal(volumeDe({ genre: 'son' }, {}), null);
+  const l = { lumieres: { a: { allumee: true, intensite: 40 }, b: { allumee: true, intensite: null } } };
+  assert.deepEqual(volumeDe({ id: 'a', genre: 'lumiere' }, l), { lumiere: 'a', volume: 40, muet: false });
+  assert.equal(volumeDe({ id: 'b', genre: 'lumiere' }, l), null, 'une prise ne se règle pas');
 });
 
 test('dernière manche : qui m’a tué, et les dégâts échangés', () => {

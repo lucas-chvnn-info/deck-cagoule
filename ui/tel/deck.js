@@ -17,7 +17,7 @@ export function apparence(b, e, maintenant = Date.now()) {
     case 'pause': return { actif: !!m?.lecture, eteint: !m, icone: m?.lecture ? 'pause' : 'lecture', sous: m?.titre || '' };
     case 'suivant': case 'precedent': return { eteint: !m, icone: b.icone, sous: '' };
     case 'clip': { const c = e.r6?.clips; return { accent: true, eteint: !e.r6, icone: 'clip', sous: !e.r6 ? 'R6 Cagoule fermé' : c?.probleme ? 'Problème' : c?.enregistrement ? 'Prêt' : c?.actif ? 'Hors partie' : 'Clips éteints' }; }
-    case 'lumiere': { const l = e.lumieres?.[b.id]; return { actif: !!l?.allumee, eteint: !l, icone: b.icone, sous: !l ? 'Injoignable' : l.allumee ? 'Allumée' : 'Éteinte' }; }
+    case 'lumiere': { const l = e.lumieres?.[b.id]; return { actif: !!l?.allumee, eteint: !l, icone: b.icone, sous: !l ? 'Injoignable' : !l.allumee ? 'Éteinte' : l.intensite != null ? `${l.intensite} %` : 'Allumée' }; }
     case 'chrono': { const fin = chronos[b.id], r = fin ? Math.ceil((fin - maintenant) / 1000) : null; return { actif: !!fin, rouge: r != null && r <= 10, icone: b.icone, sous: r == null ? `${b.secondes || 45} s` : `${Math.max(0, r)} s` }; }
     default: return { icone: b.icone, sous: '' };
   }
@@ -26,9 +26,9 @@ export function apparence(b, e, maintenant = Date.now()) {
 const chronos = {};
 
 // Tuile en train d'être glissée, ou à peine lâchée : ce que dit le PC attend
-let main = { id: '', v: 0, tenu: false, fin: 0 };
+let main = { id: '', v: 0, tenu: false, fin: 0, garde: 0 };
 
-const tuile = (b) => `<button class="tuile${['son', 'appli_muette'].includes(b.genre) ? ' volume' : ''}"${b.couleur ? ` data-c="${esc(b.couleur)}"` : ''} data-bouton="${esc(b.id)}"><span class="t-icone"></span><b>${esc(b.nom)}</b><small></small></button>`;
+const tuile = (b) => `<button class="tuile${['son', 'appli_muette', 'lumiere'].includes(b.genre) ? ' volume' : ''}"${b.couleur ? ` data-c="${esc(b.couleur)}"` : ''} data-bouton="${esc(b.id)}"><span class="t-icone"></span><b>${esc(b.nom)}</b><small></small></button>`;
 
 export function deckHtml(e) {
   const l = visibles(e);
@@ -46,7 +46,7 @@ export function majDeck(zone, e) {
     const t = zone.querySelector(`[data-bouton="${CSS.escape(b.id)}"]`);
     if (!t) continue;
     if (chronos[b.id] && Date.now() > chronos[b.id] + 1500) delete chronos[b.id];
-    const vol = volumeDe(b, e), tenue = main.id === b.id && (main.tenu || Date.now() < main.fin + 700);
+    const vol = volumeDe(b, e), tenue = main.id === b.id && (main.tenu || Date.now() < main.fin + main.garde);
     const a = apparence(b, e), attente = t.classList.contains('attend') ? ' attend' : '';
     const classe = `tuile${vol ? ' volume' : ''}${main.tenu && main.id === b.id ? ' regle' : ''}${a.accent ? ' accent' : ''}${a.actif ? ' actif' : ''}${a.rouge ? ' rouge' : ''}${a.eteint ? ' eteint' : ''}${attente}`;
     if (t.className !== classe) t.className = classe;
@@ -93,13 +93,13 @@ document.addEventListener('pointerdown', (ev) => {
     const dx = m.clientX - x, tenu = main.tenu && main.id === id;
     if (!tenu) {
       if (Math.abs(dx) < 12) return;
-      main = { id, v: vol.volume, tenu: true, fin: 0 };
+      main = { id, v: vol.volume, tenu: true, fin: 0, garde: vol.lumiere ? 2500 : 700 };
       vibrer();
       // Régler le volume d'une application muette, c'est vouloir l'entendre
       if (vol.muet) agir({ action: 'muet', cible: vol.cible, muet: false }, { muet: true });
     }
     const n = glisser(vol.volume, dx - Math.sign(dx) * 12, 220);
-    if (n !== main.v) { main.v = n; envoyer(vol.cible, n); }
+    if (n !== main.v) { main.v = n; if (!vol.lumiere) envoyer(vol.cible, n); }
     majDeck(zone, etat);
   };
   const fin = (m) => {
@@ -108,7 +108,8 @@ document.addEventListener('pointerdown', (ev) => {
     if (!main.tenu || main.id !== id) return;
     main.tenu = false;
     main.fin = Date.now();
-    if (main.v !== vol.volume) envoyer(vol.cible, main.v, true);
+    // Une lampe ne reçoit que la valeur finale : une rafale d'ordres la ferait traîner
+    if (main.v !== vol.volume) { if (vol.lumiere) agir({ action: 'lumiere', id: vol.lumiere, intensite: main.v }, { muet: true }); else envoyer(vol.cible, main.v, true); }
     majDeck(zone, etat);
   };
   // Sur le document : le tracker peut refaire ses tuiles pendant que le doigt glisse

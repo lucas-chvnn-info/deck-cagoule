@@ -11,7 +11,7 @@ export const GENRES = {
   pause: { nom: 'Lecture et pause', court: 'Musique', icone: 'musique', fixe: true, aide: 'Spotify, YouTube, et tout ce que Windows sait commander.' },
   suivant: { nom: 'Morceau suivant', court: 'Suivant', icone: 'suivant', aide: 'Passe au morceau suivant.' },
   precedent: { nom: 'Morceau précédent', court: 'Précédent', icone: 'precedent', aide: 'Revient au morceau d’avant.' },
-  lumiere: { nom: 'Lumière', icone: 'lumiere', cible: 'Lumière, prise ou scène', aide: 'Allume et éteint avec Home Assistant.' },
+  lumiere: { nom: 'Lumière', icone: 'lumiere', cible: 'Lumière, prise ou scène', aide: 'Allume et éteint avec Home Assistant. Glisse le doigt dessus pour régler son intensité.' },
   lancer: { nom: 'Ouvrir un programme', court: 'Programme', icone: 'appli', cible: 'Programme', aide: 'Un programme du menu Démarrer ou du bureau.' },
   site: { nom: 'Ouvrir un site', court: 'Site', icone: 'site', cible: 'Adresse', aide: 'S’ouvre dans le navigateur du PC.' },
   chrono: { nom: 'Compte à rebours', court: 'Chrono', icone: 'chrono', aide: 'Part sur le téléphone au toucher.' },

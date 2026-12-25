@@ -41,7 +41,7 @@ fn main() {
         l[i]["couleur"] = json!(c);
     }
     etat.poser("boutons", l);
-    etat.poser("lumieres", json!({ "8": { "allumee": true } }));
+    etat.poser("lumieres", json!({ "8": { "allumee": true, "intensite": 80 } }));
     let (e, p) = (etat.clone(), pont.clone());
     let changer = move |section: &'static str, f: &dyn Fn(&mut Value)| {
         let mut v = e.lire(section);
@@ -63,6 +63,7 @@ fn main() {
                     _ => {}
                 }
             }),
+            Action::Lumiere { id, intensite } => changer("lumieres", &|v| v[id.as_str()] = json!({ "allumee": intensite > 0, "intensite": intensite })),
             Action::Sortie { id } => changer("son", &|v| v["sortie"] = json!(id)),
             Action::Musique { commande: Musique::Pause } => changer("musique", &|v| v["lecture"] = json!(v["lecture"] != true)),
             Action::Avancer { a } => changer("musique", &|v| v["position"] = json!(a)),

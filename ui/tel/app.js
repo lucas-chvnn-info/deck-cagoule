@@ -103,7 +103,7 @@ if (!Array.isArray(session)) session = [];
 // Le glissement sur une tuile ne se devine pas : dit une seule fois, quand le deck est là
 function astuce() {
   if (page !== 'deck' || $('#app').hidden || !$('.tuile.volume') || localStorage.getItem('deck-astuce')) return;
-  const b = etat.boutons?.find((x) => volumeDe(x, etat));
+  const b = etat.boutons?.find((x) => volumeDe(x, etat)?.cible);
   if (!b) return;
   localStorage.setItem('deck-astuce', '1');
   toast(`Glisse le doigt sur ${b.nom} pour régler son volume`);

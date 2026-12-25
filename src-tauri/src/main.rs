@@ -117,7 +117,7 @@ fn suivre(a: Arc<Appli>) {
             if l.is_empty() || base.is_empty() {
                 continue;
             }
-            let v: serde_json::Map<String, Value> = l.into_iter().filter_map(|(id, e)| Some((id, json!({ "allumee": lumieres::allumee(&base, &e)? })))).collect();
+            let v: serde_json::Map<String, Value> = l.into_iter().filter_map(|(id, e)| Some((id, lumieres::lire(&base, &e)?))).collect();
             b.etat.poser("lumieres", Value::Object(v));
         }
     });

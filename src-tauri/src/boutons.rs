@@ -91,6 +91,15 @@ pub fn agir(a: &Appli, action: Action) -> Result<String, String> {
         Action::Musique { commande } => musique::commander(commande).map(rien),
         Action::Avancer { a } => musique::avancer(a).map(rien),
         Action::Clip => a.pont.clip(),
+        Action::Lumiere { id, intensite } => {
+            let (base, b) = {
+                let d = a.stock.donnees.lock().unwrap();
+                (d.maison.clone(), d.boutons.iter().find(|b| b.id == id && b.genre == "lumiere").cloned())
+            };
+            let r = b.ok_or("Ce bouton n'existe plus.".to_string()).and_then(|b| lumieres::intensite(&base, &b.cible, intensite)).map(rien);
+            a.relire_lumieres();
+            r
+        }
         Action::Bouton { id } => {
             let b = a.stock.donnees.lock().unwrap().boutons.iter().find(|b| b.id == id).cloned();
             b.ok_or("Ce bouton n'existe plus.".to_string()).and_then(|b| appuyer(a, &b, None))

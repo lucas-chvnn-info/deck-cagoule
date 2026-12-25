@@ -25,6 +25,8 @@ pub enum Action {
     /// Place dans le morceau, en secondes
     Avancer { a: u32 },
     Clip,
+    /// Intensité d'une lumière : `id` est le numéro du bouton, jamais le nom de la lumière
+    Lumiere { id: String, intensite: u8 },
     /// Bouton réglé sur le PC
     Bouton { id: String },
 }
@@ -37,6 +39,7 @@ impl Action {
             Self::Volume { cible, valeur } => court(cible) && *valeur <= 100,
             Self::Muet { cible, .. } => court(cible),
             Self::Sortie { id } | Self::Bouton { id } => court(id),
+            Self::Lumiere { id, intensite } => court(id) && *intensite <= 100,
             Self::Avancer { a } => *a < 86_400,
             _ => true,
         };
@@ -55,7 +58,8 @@ mod tests {
         assert_eq!(l(r#"{"action":"micro"}"#), Some(Action::Micro { muet: None }));
         assert_eq!(l(r#"{"action":"volume","cible":"general","valeur":40}"#), Some(Action::Volume { cible: "general".into(), valeur: 40 }));
         assert_eq!(l(r#"{"action":"musique","commande":"suivant"}"#), Some(Action::Musique { commande: Musique::Suivant }));
-        for refus in [r#"{"action":"lancer","chemin":"C:\\x.exe"}"#, r#"{"action":"volume","cible":"general","valeur":101}"#, r#"{"action":"volume","cible":"general","valeur":-1}"#, r#"{"action":"bouton","id":""}"#, "clip", ""] {
+        assert_eq!(l(r#"{"action":"lumiere","id":"b8","intensite":40}"#), Some(Action::Lumiere { id: "b8".into(), intensite: 40 }));
+        for refus in [r#"{"action":"lumiere","id":"b8","intensite":101}"#, r#"{"action":"lancer","chemin":"C:\\x.exe"}"#, r#"{"action":"volume","cible":"general","valeur":101}"#, r#"{"action":"volume","cible":"general","valeur":-1}"#, r#"{"action":"bouton","id":""}"#, "clip", ""] {
             assert_eq!(l(refus), None, "{refus}");
         }
     }
