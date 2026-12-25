@@ -2,10 +2,11 @@
 // node scripts/essai-r6.mjs <deck-cagoule.exe> <r6-cagoule.exe> <version de R6 Cagoule> <dossier des captures>
 import { spawn } from 'node:child_process';
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
 
-const [deck, r6, version, sortie] = process.argv.slice(2), PORT = 9334, rates = [], mesures = {};
+const [deck, r6, version, sortie] = process.argv.slice(2), rates = [], mesures = {};
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const verifier = (quoi, vrai) => { console.log(vrai ? 'ok  ' : 'RATÉ', quoi); if (!vrai) rates.push(quoi); };
 async function jusqua(quoi, essai, ms = 60000) {
@@ -13,18 +14,18 @@ async function jusqua(quoi, essai, ms = 60000) {
   throw new Error(`${quoi} : rien au bout de ${ms / 1000} s`);
 }
 mkdirSync(sortie, { recursive: true });
-const lances = [spawn(deck, [], { env: { ...process.env, DECK_CAGOULE_ESSAI_PORT: String(PORT) }, stdio: 'ignore' })];
+// Une version publiée ne se laisse pas piloter : le téléphone est inscrit d'avance dans la configuration de cette machine jetable
+const jeton = randomBytes(32).toString('hex'), dossier = join(process.env.APPDATA, 'ch.lucas-chvnn.deck-cagoule');
+mkdirSync(dossier, { recursive: true });
+writeFileSync(join(dossier, 'config.json'), JSON.stringify({ deja: true, maj_auto: false, telephones: [{ id: 'essai', nom: 'Essai', empreinte: createHash('sha256').update(jeton).digest('hex'), ajoute: 1, vu: 1 }] }));
+const lances = [spawn(deck, ['--cache'], { stdio: 'ignore' })];
 try {
-  const nav = await jusqua('Interface', () => puppeteer.connect({ browserURL: `http://127.0.0.1:${PORT}`, defaultViewport: null }));
-  const p = await jusqua('Fenêtre', async () => (await nav.pages()).find((x) => x.url().includes('tauri.localhost')));
-  await jusqua('QR code', () => p.evaluate(() => !!document.querySelector('.qr svg')));
-  const code = await p.$eval('.code', (x) => x.textContent), port = /http:\/\/[\d.]+:(\d+)/.exec(await p.$eval('.qr', (x) => x.textContent))[1];
-  const edge = await puppeteer.launch({ executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', headless: 'new' }), t = await edge.newPage(), url = `http://127.0.0.1:${port}`;
+  const url = 'http://127.0.0.1:47800', entetes = { 'Content-Type': 'application/json', 'X-Jeton': jeton };
+  await jusqua('Serveur', async () => (await fetch(`${url}/bonjour`)).ok);
+  const edge = await puppeteer.launch({ executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', headless: 'new' }), t = await edge.newPage();
   await t.setViewport({ width: 393, height: 852, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  await t.goto(url);
-  await t.type('#as-code', code);
+  await t.goto(`${url}/#k=${jeton}`);
   await jusqua('Téléphone relié', () => t.evaluate(() => document.querySelectorAll('.tuile').length > 0));
-  const jeton = await t.evaluate(() => location.hash.slice(3)), entetes = { 'Content-Type': 'application/json', 'X-Jeton': jeton };
   const agir = async (a) => (await fetch(`${url}/action`, { method: 'POST', headers: entetes, body: JSON.stringify(a) })).json();
   // Le même direct que le téléphone, gardé ici pour le lire
   const etat = {};
