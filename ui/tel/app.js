@@ -12,7 +12,7 @@ import { clipNeuf, ping } from './visibles.js';
 import { accueilHtml, courbeHtml, noter } from './accueil.js';
 
 const $ = (q, d = document) => d.querySelector(q);
-const etat = {};
+export const etat = {};
 poserIcones($('#icones'));
 
 // --- Réglages de ce téléphone ---

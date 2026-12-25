@@ -57,7 +57,7 @@ export function gereSon(b, e) {
 export const glisser = (depart, dx, largeur) => Math.max(0, Math.min(100, Math.round(depart + (100 * dx) / largeur)));
 
 let envoi = null, dernierEnvoi = 0;
-function envoyer(cible, valeur, tout_de_suite) {
+export function envoyer(cible, valeur, tout_de_suite) {
   clearTimeout(envoi);
   const partir = () => { dernierEnvoi = Date.now(); agir({ action: 'volume', cible, valeur }, { muet: true }); };
   const reste = 70 - (Date.now() - dernierEnvoi);

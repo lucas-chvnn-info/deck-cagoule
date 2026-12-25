@@ -7,7 +7,7 @@ globalThis.document = bidon(); globalThis.addEventListener = () => {};
 const { readFile } = await import('node:fs/promises');
 for (const f of ['rangs', 'operateurs']) (0, eval)(`${await readFile(new URL(`../ui/r6/${f}.js`, import.meta.url), 'utf8')};Object.assign(globalThis, ${f === 'rangs' ? '{ logoRang, logoPlace, texteLegende }' : '{ icone }'})`);
 const { attente, lignes, lireAncre } = await import('../ui/tel/connexion.js');
-const { clipNeuf, ping, visibles } = await import('../ui/tel/visibles.js');
+const { clipNeuf, ping, visibles, volumeDe } = await import('../ui/tel/visibles.js');
 const { cumul, ficheHtml, joueurs, kdMoyen, partie, trackerHtml } = await import('../ui/tel/tracker.js');
 const { bilan, noterPartie, sessionHtml, sessionLigne } = await import('../ui/tel/session.js');
 const { DELAI, doitDormir, place, veilleHtml } = await import('../ui/tel/veille.js');
@@ -122,4 +122,12 @@ test('horloge sombre : après 5 min, jamais en partie, et elle bouge', () => {
   const vus = new Set(Array.from({ length: 60 }, (_, m) => JSON.stringify(place(m))));
   assert.equal(vus.size, 60);
   assert.ok(veilleHtml({ musique: { lecture: true, titre: '<i>' } }).includes('&lt;i&gt;') && !veilleHtml({}).includes('span'));
+});
+
+test('tuiles de volume : seulement le son du PC et une application ouverte', () => {
+  const e = { son: { volume: 62, muet: false, applis: [{ id: 'discord.exe', volume: 65, muet: true }] } };
+  assert.deepEqual(volumeDe({ genre: 'son' }, e), { cible: 'general', volume: 62, muet: false });
+  assert.deepEqual(volumeDe({ genre: 'appli_muette', cible: 'discord.exe' }, e), { cible: 'discord.exe', volume: 65, muet: true });
+  for (const b of [{ genre: 'appli_muette', cible: 'absente.exe' }, { genre: 'micro' }, undefined]) assert.equal(volumeDe(b, e), null);
+  assert.equal(volumeDe({ genre: 'son' }, {}), null);
 });

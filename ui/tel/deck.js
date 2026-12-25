@@ -1,8 +1,9 @@
 // Page des boutons. Leur liste vient du PC ; le téléphone ne connaît que leur numéro, leur nom et leur genre.
 import { icone } from './icones.js';
 import { esc } from './tracker.js';
-import { visibles } from './visibles.js';
-import { agir, toast, vibrer } from './app.js';
+import { visibles, volumeDe } from './visibles.js';
+import { agir, etat, toast, vibrer } from './app.js';
+import { envoyer, glisser } from './son.js';
 
 /** État montré par un bouton : { actif, rouge, icone, sous } */
 export function apparence(b, e, maintenant = Date.now()) {
@@ -24,7 +25,10 @@ export function apparence(b, e, maintenant = Date.now()) {
 
 const chronos = {};
 
-const tuile = (b) => `<button class="tuile" data-bouton="${esc(b.id)}"><span class="t-icone"></span><b>${esc(b.nom)}</b><small></small></button>`;
+// Tuile en train d'être glissée, ou à peine lâchée : ce que dit le PC attend
+let main = { id: '', v: 0, tenu: false, fin: 0 };
+
+const tuile = (b) => `<button class="tuile${['son', 'appli_muette'].includes(b.genre) ? ' volume' : ''}" data-bouton="${esc(b.id)}"><span class="t-icone"></span><b>${esc(b.nom)}</b><small></small></button>`;
 
 export function deckHtml(e) {
   const l = visibles(e);
@@ -42,9 +46,11 @@ export function majDeck(zone, e) {
     const t = zone.querySelector(`[data-bouton="${CSS.escape(b.id)}"]`);
     if (!t) continue;
     if (chronos[b.id] && Date.now() > chronos[b.id] + 1500) delete chronos[b.id];
+    const vol = volumeDe(b, e), tenue = main.id === b.id && (main.tenu || Date.now() < main.fin + 700);
     const a = apparence(b, e), attente = t.classList.contains('attend') ? ' attend' : '';
-    const classe = `tuile${a.accent ? ' accent' : ''}${a.actif ? ' actif' : ''}${a.rouge ? ' rouge' : ''}${a.eteint ? ' eteint' : ''}${attente}`;
+    const classe = `tuile${vol ? ' volume' : ''}${main.tenu && main.id === b.id ? ' regle' : ''}${a.accent ? ' accent' : ''}${a.actif ? ' actif' : ''}${a.rouge ? ' rouge' : ''}${a.eteint ? ' eteint' : ''}${attente}`;
     if (t.className !== classe) t.className = classe;
+    if (vol) { const v = `${tenue ? main.v : vol.volume}`; if (t.dataset.v !== v) { t.dataset.v = v; t.style.setProperty('--v', `${v}%`); } }
     const i = t.firstElementChild, nom = a.icone || 'appli';
     if (i.dataset.nom !== nom) { i.dataset.nom = nom; i.innerHTML = icone(nom); }
     if (t.lastElementChild.textContent !== a.sous) t.lastElementChild.textContent = a.sous;
@@ -54,6 +60,7 @@ export function majDeck(zone, e) {
 export function gereDeck(t, e) {
   const b = e.boutons?.find((x) => x.id === t.dataset.bouton);
   if (!b) return false;
+  if (main.id === b.id && Date.now() < main.fin + 300) return true; // fin d'un glissement, pas un appui
   vibrer();
   if (b.genre === 'chrono') {
     if (chronos[b.id]) delete chronos[b.id]; else chronos[b.id] = Date.now() + (b.secondes || 45) * 1000;
@@ -75,3 +82,35 @@ export function gereDeck(t, e) {
   });
   return true;
 }
+
+document.addEventListener('pointerdown', (ev) => {
+  const t = ev.target.closest?.('.tuile.volume');
+  if (!t) return;
+  const id = t.dataset.bouton, vol = volumeDe(etat.boutons?.find((x) => x.id === id), etat), x = ev.clientX, zone = t.closest('#page');
+  if (!vol) return;
+  const bouge = (m) => {
+    if (m.pointerId !== ev.pointerId) return;
+    const dx = m.clientX - x, tenu = main.tenu && main.id === id;
+    if (!tenu) {
+      if (Math.abs(dx) < 12) return;
+      main = { id, v: vol.volume, tenu: true, fin: 0 };
+      vibrer();
+      // Régler le volume d'une application muette, c'est vouloir l'entendre
+      if (vol.muet) agir({ action: 'muet', cible: vol.cible, muet: false }, { muet: true });
+    }
+    const n = glisser(vol.volume, dx - Math.sign(dx) * 12, 220);
+    if (n !== main.v) { main.v = n; envoyer(vol.cible, n); }
+    majDeck(zone, etat);
+  };
+  const fin = (m) => {
+    if (m.pointerId !== ev.pointerId) return;
+    for (const [n, f] of [['pointermove', bouge], ['pointerup', fin], ['pointercancel', fin]]) document.removeEventListener(n, f);
+    if (!main.tenu || main.id !== id) return;
+    main.tenu = false;
+    main.fin = Date.now();
+    if (main.v !== vol.volume) envoyer(vol.cible, main.v, true);
+    majDeck(zone, etat);
+  };
+  // Sur le document : le tracker peut refaire ses tuiles pendant que le doigt glisse
+  for (const [n, f] of [['pointermove', bouge], ['pointerup', fin], ['pointercancel', fin]]) document.addEventListener(n, f);
+});

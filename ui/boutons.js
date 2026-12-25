@@ -4,8 +4,8 @@
 export const GENRES = {
   clip: { nom: 'Clip', icone: 'clip', fixe: true, aide: 'Garde le dernier moment, avec R6 Cagoule.' },
   micro: { nom: 'Micro', icone: 'micro', fixe: true, aide: 'Coupe le micro pour tout le PC : Discord et le jeu.' },
-  appli_muette: { nom: 'Couper une application', court: 'Muet', icone: 'discord', cible: 'Application', aide: 'Discord ou un jeu en silence, sans toucher au reste.' },
-  son: { nom: 'Son du PC', court: 'Son', icone: 'son', fixe: true, aide: 'Coupe et remet tout le son.' },
+  appli_muette: { nom: 'Couper une application', court: 'Muet', icone: 'discord', cible: 'Application', aide: 'Discord ou un jeu en silence. Glisse le doigt dessus pour régler son volume.' },
+  son: { nom: 'Son du PC', court: 'Son', icone: 'son', fixe: true, aide: 'Coupe et remet tout le son. Glisse le doigt dessus pour régler le volume.' },
   niveau: { nom: 'Régler un volume', court: 'Volume', icone: 'son', cible: 'Volume de', aide: 'Met une application, ou tout le PC, au volume choisi.' },
   sortie: { nom: 'Casque ou enceintes', court: 'Sortie', icone: 'casque', aide: 'Passe à la sortie de son suivante.' },
   pause: { nom: 'Lecture et pause', court: 'Musique', icone: 'musique', fixe: true, aide: 'Spotify, YouTube, et tout ce que Windows sait commander.' },

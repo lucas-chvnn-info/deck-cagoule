@@ -54,6 +54,12 @@ try {
   await photo('04-tracker');
   verifier('10 joueurs sans défiler', await p.evaluate(() => { const z = document.querySelector('#page').getBoundingClientRect(); return [...document.querySelectorAll('.joueur')].every((j) => j.getBoundingClientRect().bottom <= z.bottom + 1); }));
   verifier('boutons rapides visibles sans défiler', await p.evaluate(() => document.querySelector('.rapides').getBoundingClientRect().bottom <= document.querySelector('#page').getBoundingClientRect().bottom + 1));
+  const r = await p.locator('.rapides [data-bouton="3"]').boundingBox(), y = r.y + r.height / 2, niveau = () => p.evaluate(() => Number(document.querySelector('.rapides [data-bouton="3"]').dataset.v));
+  const avant = await niveau();
+  await p.mouse.move(r.x + r.width - 5, y); await p.mouse.down(); await p.mouse.move(r.x + r.width - 65, y, { steps: 8 });
+  await photo('05-glisse');
+  await p.mouse.up(); await pause(1200);
+  verifier(`volume réglé en glissant sur la tuile (${avant} → ${await niveau()})`, await niveau() < avant - 10 && await p.evaluate(() => !document.querySelector('.rapides [data-bouton="3"]').matches('.rouge, .regle')));
   await p.tap('[data-joueur="Adv_B"]');
   await attendre('fiche ouverte', () => !document.querySelector('#feuille').hidden);
   await p.tap('#feuille .fermer');

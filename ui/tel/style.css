@@ -125,3 +125,9 @@ em.jaune { color: #f5d36c; } em.orange { color: var(--orange); } em.grise { colo
 #veille { position: fixed; inset: 0; z-index: 20; background: #000; animation: sombre 1.2s ease-out; } @keyframes sombre { from { opacity: 0; } }
 #veille div { position: absolute; left: calc((100% - 240px) * var(--x) / 100); top: calc(var(--h) + (100% - var(--h) - var(--b) - 110px) * var(--y) / 100); width: 240px; height: 110px; display: grid; justify-items: center; align-content: center; color: #55575e; } #veille b { font-size: 64px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; } #veille span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; margin-top: 8px; }
 #micro-coupe { margin-left: auto; padding: 5px 9px; border-radius: 11px; background: rgba(255, 84, 104, .18); color: var(--rouge); } #micro-coupe .i { width: 20px; height: 20px; } #micro-coupe:not([hidden]) + #ping { margin-left: 10px; }
+/* Tuiles de volume : glisser dessus règle le niveau */
+.tuile.volume { position: relative; overflow: hidden; touch-action: pan-y; }
+.tuile.volume::before { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: var(--v, 0%); background: var(--accent); }
+.tuile.volume.rouge::before { background: var(--rouge); }
+.tuile.regle::before { height: 100%; background: var(--accent); } .tuile.regle > * { visibility: hidden; }
+.tuile.regle::after { content: attr(data-v) ' %'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 700; color: #fff; }

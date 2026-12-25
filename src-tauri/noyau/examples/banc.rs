@@ -64,6 +64,7 @@ fn main() {
             Action::Bouton { id } => match id.as_str() {
                 "1" => return p.clip(),
                 "2" => changer("son", &|v| v["micro"]["muet"] = json!(v["micro"]["muet"] != true)),
+                "3" => changer("son", &|v| v["applis"][1]["muet"] = json!(v["applis"][1]["muet"] != true)),
                 "8" => changer("lumieres", &|v| v["8"]["allumee"] = json!(v["8"]["allumee"] != true)),
                 "10" => return Err("Ce programme n'existe plus.".into()),
                 _ => {}
