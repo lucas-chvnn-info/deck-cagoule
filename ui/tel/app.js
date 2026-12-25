@@ -9,7 +9,7 @@ import { gereMusique, majTemps, musiqueHtml } from './musique.js';
 import { doitDormir, place as placeVeille, veilleHtml } from './veille.js';
 import { bans, bansHtml } from './bans.js';
 import { finPartie, noterPartie, sessionHtml, sessionLigne, soiree } from './session.js';
-import { mancheHtml } from './manche.js';
+import { annonceManche, mancheHtml, reperer } from './manche.js';
 import { clipNeuf, ping, volumeDe } from './visibles.js';
 import { accueilHtml, chauffe, courbeHtml, noter } from './accueil.js';
 
@@ -119,7 +119,7 @@ function astuce() {
   toast(`Glisse le doigt sur ${b.nom} pour régler son volume`);
 }
 
-let enJeu = null, nouvellePartie = '', dernierClip, dernierSeul;
+let enJeu = null, nouvellePartie = '', dernierClip, dernierSeul, derniereManche;
 let versionPage = null;
 function recu(cles) {
   // Le PC s'est mis à jour pendant que cette page était ouverte : elle prend la sienne
@@ -131,7 +131,12 @@ function recu(cles) {
   if (cles.includes('materiel')) { noter(etat.materiel); toast(chauffe(), true); }
   if (cles.includes('tableau')) {
     const l = noterPartie(session, etat.tableau);
-    if (l !== session) { const fin = finPartie(session, l); if (fin) { toast(fin, false, 8000); vibrer(); } session = l; try { localStorage.setItem('deck-session', JSON.stringify(l)); } catch { /* tant pis */ } if (feuille === 'session') montrerSession(); }
+    let finie = false;
+    if (l !== session) { const fin = finPartie(session, l); if (fin) { toast(fin, false, 8000); vibrer(); finie = true; } session = l; try { localStorage.setItem('deck-session', JSON.stringify(l)); } catch { /* tant pis */ } if (feuille === 'session') montrerSession(); }
+    // Le bilan de la partie passe avant celui de sa dernière manche ; inutile aussi quand la vue « Manche » est ouverte
+    const annonce = annonceManche(derniereManche, etat.tableau);
+    if (annonce && !finie && !(page === 'jeu' && reglages.vueR6 === 'manche')) toast(annonce, false, 6000);
+    derniereManche = etat.tableau ? reperer(etat.tableau) : undefined;
   }
   if (cles.includes('r6') && etat.r6) {
     const c = clipNeuf(dernierClip, etat.r6);

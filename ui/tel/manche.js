@@ -14,6 +14,17 @@ export function bilanManche(t) {
   return { m, moi, lus: coups.length > 0, eux: eux.sort((a, b) => b.mis - a.mis || b.recu - a.recu), tueur: tueur ? { ...tueur, tete: fatal.tete > 0, mis: somme(moi.pseudo, tueur.pseudo), ami: tueur.equipe === moi.equipe } : null };
 }
 
+/** Repère de la dernière manche finie : « partie/manche », null avant la première */
+export const reperer = (t) => { const m = partie(t)?.manches.at(-1); return m ? `${m.partie}/${m.manche}` : null; };
+
+/** La manche qui vient de finir, en une ligne ; rien au premier tableau reçu (elle est peut-être vieille) */
+export function annonceManche(avant, t) {
+  const cle = reperer(t), x = avant === undefined || !cle || cle === avant ? null : bilanManche(t);
+  if (!x) return null;
+  const { m, moi, tueur } = x;
+  return [`Manche ${m.manche}${m.gagnee == null ? '' : m.gagnee ? ' gagnée' : ' perdue'}`, tueur ? `tué par ${tueur.pseudo}${tueur.arme ? ` (${tueur.arme})` : ''}` : moi.mort ? null : 'resté en vie', moi.kills ? `${moi.kills} kill${moi.kills > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ');
+}
+
 export function mancheHtml(t) {
   const x = bilanManche(t);
   if (!x) return '<div class="vide"><b>Pas encore de manche</b><p>Elle arrive ici dès qu’elle est finie.</p></div>';

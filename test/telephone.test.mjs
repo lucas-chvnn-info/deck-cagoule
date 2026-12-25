@@ -10,7 +10,7 @@ const { attente, lignes, lireAncre } = await import('../ui/tel/connexion.js');
 const { clipNeuf, ping, visibles, volumeDe } = await import('../ui/tel/visibles.js');
 const { cumul, ficheHtml, joueurs, kdMoyen, partie, trackerHtml } = await import('../ui/tel/tracker.js');
 const { bilan, finPartie, noterPartie, sessionHtml, sessionLigne, soiree } = await import('../ui/tel/session.js');
-const { bilanManche, mancheHtml } = await import('../ui/tel/manche.js');
+const { annonceManche, bilanManche, mancheHtml, reperer } = await import('../ui/tel/manche.js');
 const { DELAI, doitDormir, place, veilleHtml } = await import('../ui/tel/veille.js');
 const { accueilHtml, chauffe, courbeHtml, ligne, noter, tempsJeu } = await import('../ui/tel/accueil.js');
 
@@ -187,4 +187,16 @@ test('tes bans : maps perdues, agents par camp ; rien sans historique ou avec un
   for (const v of [null, undefined, {}, { maps: [], agents: [] }, { maps: [{ nom: 'Bank', gagnees: 9, jouees: 10, note: 80 }], agents: [] }]) assert.equal(bans(v), null);
   const h = bansHtml({ compte: '<b>', maps: [{ nom: 'Oregon', gagnees: 1, jouees: 5, note: 28 }, { nom: 'Bank', gagnees: 9, jouees: 10, note: 80 }], agents: [{ nom: 'Mute', attaquant: false, kills: 6, morts: 11 }] });
   assert.ok(h.includes('1 V sur 5') && !h.includes('Bank') && h.includes('Quand tu attaques') && !h.includes('Quand tu défends') && h.includes('&lt;b&gt;'));
+});
+
+test('fin de manche : une ligne, jamais pour une manche déjà là', () => {
+  const t = tableau(), m = t.manches.at(-1), moi = m.joueurs.find((x) => x.pseudo === 'Moi');
+  Object.assign(m, { gagnee: false }); moi.mort = true; moi.kills = 2;
+  assert.equal(reperer(t), 'p/2');
+  assert.equal(annonceManche(undefined, t), null, 'premier tableau reçu');
+  assert.equal(annonceManche('p/2', t), null, 'même manche');
+  assert.equal(annonceManche(null, { manches: [], lobby: null }), null);
+  assert.equal(annonceManche('p/1', t), 'Manche 2 perdue · tué par Lui (G36C) · 2 kills');
+  moi.mort = false; moi.kills = 0; m.gagnee = true;
+  assert.equal(annonceManche(null, t), 'Manche 2 gagnée · resté en vie');
 });
