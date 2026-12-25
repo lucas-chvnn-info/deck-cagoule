@@ -7,6 +7,7 @@ import { deckHtml, gereDeck, majDeck, rapidesHtml } from './deck.js';
 import { sonHtml, gereSon, majSon } from './son.js';
 import { gereMusique, majTemps, musiqueHtml } from './musique.js';
 import { doitDormir, place as placeVeille, veilleHtml } from './veille.js';
+import { bans, bansHtml } from './bans.js';
 import { finPartie, noterPartie, sessionHtml, sessionLigne, soiree } from './session.js';
 import { mancheHtml } from './manche.js';
 import { clipNeuf, ping, volumeDe } from './visibles.js';
@@ -52,7 +53,7 @@ export async function agir(action, { muet = false } = {}) {
 
 // --- Pages ---
 const PAGES = {
-  jeu: { nom: 'Jeu', icone: 'jeu', sections: ['jeu', 'r6', 'tableau', 'soiree', 'materiel', 'pc', 'boutons'], html: () => (joueurs(etat.tableau) ? trackerHtml(etat.tableau, reglages.vueR6, reglages.vueR6 === 'manche' ? mancheHtml(etat.tableau) : null) + rapidesHtml(etat) : accueilHtml(etat, new Date(), sessionLigne(maSession()))), maj: () => majRapides() },
+  jeu: { nom: 'Jeu', icone: 'jeu', sections: ['jeu', 'r6', 'tableau', 'soiree', 'bans', 'materiel', 'pc', 'boutons'], html: () => (joueurs(etat.tableau) ? trackerHtml(etat.tableau, reglages.vueR6, reglages.vueR6 === 'manche' ? mancheHtml(etat.tableau) : null, !!bans(etat.bans)) + rapidesHtml(etat) : accueilHtml(etat, new Date(), `<div class="a-lignes">${sessionLigne(maSession())}${(etat.jeu?.r6 || etat.r6?.jeu?.r6) && bans(etat.bans) ? '<button class="s-ligne" data-bans>Tes bans</button>' : ''}</div>`)), maj: () => majRapides() },
   deck: { nom: 'Deck', icone: 'deck', sections: ['boutons', 'jeu', 'r6'], html: () => deckHtml(etat), maj: () => majDeck($('#page'), etat) },
   son: { nom: 'Son', icone: 'son', sections: [], html: () => sonHtml(etat), maj: () => majSon($('#page'), etat) },
   musique: { nom: 'Musique', icone: 'musique', sections: ['musique', 'pochette'], html: () => musiqueHtml(etat), maj: () => majTemps($('#page'), etat, Date.now() - liaison.decalage) },
@@ -188,6 +189,7 @@ document.addEventListener('click', async (e) => {
   if (b.dataset.page) { vibrer(); return changer(b.dataset.page); }
   if (b.dataset.vueR6) { reglages.vueR6 = b.dataset.vueR6; garder(); return dessiner(); }
   if ('session' in b.dataset) return montrerSession();
+  if ('bans' in b.dataset) return ouvrirFeuille('bans', bansHtml(etat.bans));
   if (b.dataset.courbe) return montrerCourbe(b.dataset.courbe);
   if (b.dataset.joueur) return montrerJoueur(b.dataset.joueur);
   if ('partir' in b.dataset) {

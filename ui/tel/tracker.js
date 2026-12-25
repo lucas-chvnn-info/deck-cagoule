@@ -70,13 +70,15 @@ function ligne(j, vue, connecte) {
 }
 
 /** Avant la première manche : les agents qui font le plus mal dans l'équipe d'en face */
-function bannir(b, liste) {
+function bannir(b, liste, mesBans) {
   const l = b.debut ? aBannir(liste.filter((j) => !j.ami).map((j) => j.agents)) : [];
-  return l.length ? `<div class="bannir"><b>À bannir</b>${l.map((x) => `<span>${icone(x.nom)}<span>${esc(x.nom)}<small>${x.camp === 'def' ? 'Défense' : 'Attaque'}</small></span></span>`).join('')}</div>` : '';
+  if (!l.length && !(b.debut && mesBans)) return '';
+  const [debut, fin] = mesBans ? ['<button class="bannir" data-bans>', '<small>Tes bans</small></button>'] : ['<div class="bannir">', '</div>'];
+  return `${debut}${l.length ? '<b>À bannir</b>' : '<b>Bans conseillés</b>'}${l.map((x) => `<span>${icone(x.nom)}<span>${esc(x.nom)}<small>${x.camp === 'def' ? 'Défense' : 'Attaque'}</small></span></span>`).join('')}${fin}`;
 }
 
 /** `corps` : ce qui remplace les deux équipes, sous le score */
-export function trackerHtml(t, vue = 'tracker', corps = null) {
+export function trackerHtml(t, vue = 'tracker', corps = null, mesBans = false) {
   const p = joueurs(t);
   if (!p) return '';
   const { b, liste, connecte } = p, suite = prochaine(p.manches);
@@ -88,7 +90,7 @@ export function trackerHtml(t, vue = 'tracker', corps = null) {
   const camp = suite?.attaque == null ? esc(MODES[b.mode] || '') : `<span class="n-manche">Manche ${suite.manche} : </span><b class="suite">${suite.attaque ? 'attaque' : 'défense'}</b>`;
   return `<div class="partie"><button class="p-session" data-session aria-label="Ta session"><b class="points-partie"><span>${b.nous}</span> – <span>${b.eux}</span></b><span class="lieu"><b>${esc(b.map || 'Partie en cours')}</b><small>${camp}</small></span></button>
     <span class="choix"><button data-vue-r6="tracker" class="${vue === 'tracker' ? 'actif' : ''}">Tracker</button><button data-vue-r6="score" class="${vue === 'score' ? 'actif' : ''}">Score</button><button data-vue-r6="manche" class="${vue === 'manche' ? 'actif' : ''}">Manche</button></span></div>
-    ${corps ?? `${bannir(b, liste)}<div class="equipes">${equipe(true)}${equipe(false)}</div>`}`;
+    ${corps ?? `${bannir(b, liste, mesBans)}<div class="equipes">${equipe(true)}${equipe(false)}</div>`}`;
 }
 
 const tuile = (nom, v) => `<div><small>${nom}</small><b>${v}</b></div>`;

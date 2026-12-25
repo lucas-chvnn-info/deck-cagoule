@@ -51,6 +51,10 @@ try {
   mesures.soiree = etat.soiree;
   verifier('tableau lisible', Array.isArray(etat.tableau.manches) && 'ubisoft' in etat.tableau);
   verifier('session de la soirée lisible, vide', Array.isArray(etat.soiree?.parties) && etat.soiree.parties.length === 0);
+  // Route des bans : à partir de R6 Cagoule 1.103 ; avant, le téléphone ne montre rien
+  mesures.bans = etat.bans;
+  const [grand, petit] = version.split('.').map(Number), avecBans = grand > 1 || petit >= 103;
+  verifier(`bans : ${avecBans ? 'listes vides sans historique' : 'absents de cette version'}`, avecBans ? Array.isArray(etat.bans?.maps) && Array.isArray(etat.bans?.agents) : !etat.bans);
   mesures.clip = await agir({ action: 'clip' });
   verifier('clip hors partie : R6 Cagoule répond lui-même', !mesures.clip.ok && mesures.clip.message && !/Ouvre R6 Cagoule|ne répond pas/.test(mesures.clip.message));
   await t.tap('[data-page="jeu"]');

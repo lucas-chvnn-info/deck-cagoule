@@ -181,3 +181,10 @@ test('accueil en jeu : dit quand le tracker de R6 Cagoule est éteint', () => {
   assert.match(accueilHtml(e({ ubisoft_connecte: true })), /arrive au début/);
   assert.match(accueilHtml(e(null)), /arrive au début/);
 });
+
+test('tes bans : maps perdues, agents par camp ; rien sans historique ou avec un vieux R6 Cagoule', async () => {
+  const { bans, bansHtml } = await import('../ui/tel/bans.js');
+  for (const v of [null, undefined, {}, { maps: [], agents: [] }, { maps: [{ nom: 'Bank', gagnees: 9, jouees: 10, note: 80 }], agents: [] }]) assert.equal(bans(v), null);
+  const h = bansHtml({ compte: '<b>', maps: [{ nom: 'Oregon', gagnees: 1, jouees: 5, note: 28 }, { nom: 'Bank', gagnees: 9, jouees: 10, note: 80 }], agents: [{ nom: 'Mute', attaquant: false, kills: 6, morts: 11 }] });
+  assert.ok(h.includes('1 V sur 5') && !h.includes('Bank') && h.includes('Quand tu attaques') && !h.includes('Quand tu défends') && h.includes('&lt;b&gt;'));
+});

@@ -1,6 +1,6 @@
 [package]
 name = "deck-cagoule"
-version = "1.12.0"
+version = "1.13.0"
 description = "L'iPhone en deuxième écran de jeu : tracker, clips, micro, volumes, musique"
 authors = ["Lucas Chavanne"]
 license = "MIT"
