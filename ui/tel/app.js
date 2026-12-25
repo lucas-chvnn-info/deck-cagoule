@@ -89,6 +89,7 @@ function onglets() {
 function titre() {
   const relie = !document.body.classList.contains('coupe'), jeu = etat.jeu?.nom || etat.r6?.jeu?.nom;
   $('#titre').innerHTML = `<i class="voyant"></i><b>${!relie ? 'Liaison perdue…' : esc(jeu || etat.pc?.nom || 'Deck Cagoule')}</b>`;
+  $('#micro-coupe').hidden = !relie || !etat.son?.micro?.muet;
   const p = relie && ping(etat.reseau);
   $('#ping').textContent = p ? p.texte : '';
   $('#ping').classList.toggle('mauvais', !!p?.mauvais);
