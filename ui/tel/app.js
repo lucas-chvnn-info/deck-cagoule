@@ -7,7 +7,7 @@ import { deckHtml, gereDeck, majDeck, rapidesHtml } from './deck.js';
 import { sonHtml, gereSon, majSon } from './son.js';
 import { gereMusique, majTemps, musiqueHtml } from './musique.js';
 import { doitDormir, place as placeVeille, veilleHtml } from './veille.js';
-import { noterPartie, sessionHtml, sessionLigne } from './session.js';
+import { noterPartie, sessionHtml, sessionLigne, soiree } from './session.js';
 import { mancheHtml } from './manche.js';
 import { clipNeuf, ping, volumeDe } from './visibles.js';
 import { accueilHtml, courbeHtml, noter } from './accueil.js';
@@ -52,7 +52,7 @@ export async function agir(action, { muet = false } = {}) {
 
 // --- Pages ---
 const PAGES = {
-  jeu: { nom: 'Jeu', icone: 'jeu', sections: ['jeu', 'r6', 'tableau', 'materiel', 'pc', 'boutons'], html: () => (joueurs(etat.tableau) ? trackerHtml(etat.tableau, reglages.vueR6, reglages.vueR6 === 'manche' ? mancheHtml(etat.tableau) : null) + rapidesHtml(etat) : accueilHtml(etat, new Date(), sessionLigne(session))), maj: () => majRapides() },
+  jeu: { nom: 'Jeu', icone: 'jeu', sections: ['jeu', 'r6', 'tableau', 'soiree', 'materiel', 'pc', 'boutons'], html: () => (joueurs(etat.tableau) ? trackerHtml(etat.tableau, reglages.vueR6, reglages.vueR6 === 'manche' ? mancheHtml(etat.tableau) : null) + rapidesHtml(etat) : accueilHtml(etat, new Date(), sessionLigne(maSession()))), maj: () => majRapides() },
   deck: { nom: 'Deck', icone: 'deck', sections: ['boutons', 'jeu', 'r6'], html: () => deckHtml(etat), maj: () => majDeck($('#page'), etat) },
   son: { nom: 'Son', icone: 'son', sections: [], html: () => sonHtml(etat), maj: () => majSon($('#page'), etat) },
   musique: { nom: 'Musique', icone: 'musique', sections: ['musique', 'pochette'], html: () => musiqueHtml(etat), maj: () => majTemps($('#page'), etat, Date.now() - liaison.decalage) },
@@ -143,6 +143,7 @@ function recu(cles) {
   if (cles.some((c) => p.sections.includes(c))) dessiner(); else p.maj?.();
   try { astuce(); } catch { /* sans mémoire, pas d'astuce */ }
   if (feuille === 'joueur' && cles.includes('tableau')) montrerJoueur(choisi);
+  if (feuille === 'session' && cles.includes('soiree')) montrerSession();
   if (feuille === 'courbe' && cles.includes('materiel')) montrerCourbe(choisi);
 }
 
@@ -168,7 +169,8 @@ function montrerCourbe(quoi) {
   ouvrirFeuille('courbe', courbeHtml(quoi));
 }
 
-function montrerSession() { ouvrirFeuille('session', session.length ? sessionHtml(session) : '<h2>Ta session</h2><p class="discret">Tes parties arrivent ici après la première manche.</p>'); }
+function maSession() { return soiree(etat.soiree, etat.tableau) || session; }
+function montrerSession() { const l = maSession(); ouvrirFeuille('session', l.length ? sessionHtml(l, l !== session) : '<h2>Ta session</h2><p class="discret">Tes parties arrivent ici après la première manche.</p>'); }
 
 function montrerReglages() {
   const oui = (cle, nom, aide) => `<label class="reglage"><span><b>${nom}</b><small>${aide}</small></span><input type="checkbox" data-reglage="${cle}"${reglages[cle] ? ' checked' : ''}></label>`;

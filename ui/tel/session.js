@@ -24,6 +24,15 @@ export function bilan(l) {
   return { parties: l.length, gagnees: l.filter((x) => x.gagne === true).length, perdues: l.filter((x) => x.gagne === false).length, k, d, a: somme('a'), kd: k / Math.max(1, d) };
 }
 
+/** La soirée d'après R6 Cagoule (1.95 et après), au même format ; null si le PC ne la donne pas ou qu'elle est vide.
+ *  `t` : le tableau, pour ne pas compter comme gagnée une partie encore en cours */
+export function soiree(v, t) {
+  if (!Array.isArray(v?.parties) || !v.parties.length) return null;
+  const p = partie(t), b = p?.manches.length ? p.b : null;
+  const enCours = (x, i) => i === 0 && b && resultat(b) == null && x.map === (b.map ?? null) && x.nous === b.nous && x.eux === b.eux;
+  return v.parties.map((x, i) => ({ id: String(x.date_ms), t: x.date_ms, map: x.map || '', mode: x.mode || '', nous: x.nous, eux: x.eux, mvp: !!x.mvp, gagne: enCours(x, i) || x.nous === x.eux ? null : x.nous > x.eux, k: x.score?.[0] ?? null, d: x.score?.[1] ?? null, a: x.score?.[2] ?? null })).reverse();
+}
+
 /** Une ligne sur l'accueil, à toucher pour tout voir */
 export function sessionLigne(l) {
   if (!l.length) return '';
@@ -31,9 +40,9 @@ export function sessionLigne(l) {
   return `<button class="s-ligne" data-session><b class="vert">${b.gagnees} V</b><b class="rouge">${b.perdues} D</b><span>KD ${b.kd.toFixed(2)}</span></button>`;
 }
 
-export function sessionHtml(l) {
+export function sessionHtml(l, duPc = false) {
   const b = bilan(l), tuile = (nom, v, c = '') => `<div><small>${nom}</small><b class="${c}">${v}</b></div>`;
-  return `<h2>Ta session</h2><div class="f-tuiles">${tuile('Victoires', b.gagnees, 'vert')}${tuile('Défaites', b.perdues, 'rouge')}${tuile('KD', b.kd.toFixed(2))}${tuile('K / D / A', `${b.k}/${b.d}/${b.a}`)}</div>
-    <div class="s-parties">${[...l].reverse().map((x) => `<div class="${x.gagne == null ? '' : x.gagne ? 'gagnee' : 'perdue'}"><b class="s-score">${x.nous} – ${x.eux}</b><span><b>${esc(x.map || 'Partie')}</b><small>${esc(MODES[x.mode] || '')}</small></span><span class="s-kda">${x.k}/${x.d}/${x.a}</span></div>`).join('')}</div>
-    <p class="discret">Les parties vues par ce téléphone.</p>`;
+  return `<h2>Ta session</h2><div class="f-tuiles s-tuiles">${tuile('Victoires', b.gagnees, 'vert')}${tuile('Défaites', b.perdues, 'rouge')}${tuile('KD', b.kd.toFixed(2))}${tuile('K / D / A', `${b.k}/${b.d}/${b.a}`)}</div>
+    <div class="s-parties">${[...l].reverse().map((x) => `<div class="${x.gagne == null ? '' : x.gagne ? 'gagnee' : 'perdue'}"><b class="s-score">${x.nous} – ${x.eux}</b><span><b>${esc(x.map || 'Partie')}</b><small>${esc(MODES[x.mode] || '')}${x.mvp ? ' <em class="jaune">MVP</em>' : ''}</small></span><span class="s-kda">${x.k == null ? '–' : `${x.k}/${x.d}/${x.a}`}</span></div>`).join('')}</div>
+    ${duPc ? '' : '<p class="discret">Les parties vues par ce téléphone.</p>'}`;
 }

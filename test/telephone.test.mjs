@@ -9,7 +9,7 @@ for (const f of ['rangs', 'operateurs']) (0, eval)(`${await readFile(new URL(`..
 const { attente, lignes, lireAncre } = await import('../ui/tel/connexion.js');
 const { clipNeuf, ping, visibles, volumeDe } = await import('../ui/tel/visibles.js');
 const { cumul, ficheHtml, joueurs, kdMoyen, partie, trackerHtml } = await import('../ui/tel/tracker.js');
-const { bilan, noterPartie, sessionHtml, sessionLigne } = await import('../ui/tel/session.js');
+const { bilan, noterPartie, sessionHtml, sessionLigne, soiree } = await import('../ui/tel/session.js');
 const { bilanManche, mancheHtml } = await import('../ui/tel/manche.js');
 const { DELAI, doitDormir, place, veilleHtml } = await import('../ui/tel/veille.js');
 const { accueilHtml, courbeHtml, ligne, noter, tempsJeu } = await import('../ui/tel/accueil.js');
@@ -147,4 +147,16 @@ test('dernière manche : qui m’a tué, et les dégâts échangés', () => {
   assert.match(mancheHtml(null), /Pas encore de manche/);
   t.manches.at(-1).coups = [];
   assert.match(mancheHtml(t), /pas été lus/);
+});
+
+test('soirée de R6 Cagoule : la partie en cours ne compte pas encore', () => {
+  const x = (date_ms, nous, eux, plus) => ({ date_ms, compte: 'Moi', map: 'Banque', mode: 'flex', nous, eux, score: [5, 2, 1], mvp: false, ...plus });
+  const t = tableau(), v = { parties: [x(3, 1, 1), x(2, 4, 2, { mvp: true }), x(1, 3, 4, { score: null })] };
+  const l = soiree(v, t), b = bilan(l);
+  assert.deepEqual([b.parties, b.gagnees, b.perdues, b.k, b.d], [3, 1, 1, 10, 4]);
+  t.manches.at(-1).nous = 3; v.parties[0].nous = 3;
+  assert.equal(soiree(v, t).at(-1).gagne, null, 'partie en cours');
+  assert.equal(soiree(v, null).at(-1).gagne, true);
+  assert.ok(sessionHtml(l, true).includes('MVP') && !sessionHtml(l, true).includes('ce téléphone'));
+  for (const vide of [null, undefined, {}, { parties: [] }]) assert.equal(soiree(vide, t), null);
 });
